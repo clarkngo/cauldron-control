@@ -23,7 +23,7 @@ You are the Alchemist on night shift. A controller holds a cauldron at 75 °C wh
 | 2. Bad thermocouple | Faults are not always attacks | A sensor sticks high. The controller believes it and the real brew goes cold. Cross-check before you act. |
 | 3. Mirror, mirror | Manipulation of view | An attacker forces the heater to 100%, replays normal readings to your screen and disables the safety system. Only the hardwired gauge and the cauldron itself tell the truth. |
 | 4. The ledger bridge | IT-to-OT pivot | You choose how the business network connects to the controller (flat, DMZ, or allow-list), then an attacker tries to write a dangerous setpoint. |
-| 5. Too many voices | Alarm flood | A stream of nuisance alarms buries the one that matters while the heater output sticks at 100%. Hide low-priority alarms, take manual control, or fall into the trap of silencing everything. |
+| 5. Too many voices | Alarm flood | A stream of nuisance alarms buries the one that matters while the heater output sticks at 100%. Filter out low-priority alarms, take manual control, or fall into the trap of suppressing everything. |
 | 6. The Familiar | AI in the loop | You choose how much authority an AI assistant gets (advisory, autopilot, or autopilot with limits). It raises a false alarm, then follows instructions hidden in a note from the business network. |
 
 Each debrief shows a chart of **what was true versus what the display showed**, the relevant technique references (MITRE ATT&CK for ICS, ATLAS and the OWASP LLM Top 10), real-world case studies, defences to discuss, and a reflection question.
@@ -39,6 +39,7 @@ What is in place to make that review and audit easy:
 - [docs/STANDARDS-MAP.md](docs/STANDARDS-MAP.md): where each round sits against NIST SP 800-82, IEC 62443, the NIST CSF, ISA-18.2 and IEC 61511 (indicative, not endorsed).
 - [docs/EXPERT-REVIEW.md](docs/EXPERT-REVIEW.md): what a reviewer is asked to do, and a public review log (currently empty).
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): the target (WCAG 2.2 AA), what was checked and what was not.
+- [docs/SIMULATED-REVIEW.md](docs/SIMULATED-REVIEW.md): a critique written by an AI role-playing an expert, and what changed because of it. It is **not** an independent review.
 
 ## Privacy
 

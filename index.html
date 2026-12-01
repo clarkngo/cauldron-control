@@ -285,7 +285,7 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
   <section class="band" aria-labelledby="h-limits">
     <h3 id="h-limits">Honest limits, sources and standards</h3>
     <div class="tiles">
-      <div class="tile"><h4>What this is not</h4><p>A teaching prototype. It has not been tried with a class or reviewed by an independent industrial control systems expert yet, and the physics is deliberately simple. Do not use it to reason about real plant design.</p></div>
+      <div class="tile"><h4>What this is not</h4><p>A teaching prototype for newcomers: IT security students, early-career staff, managers and educators. It is not operator qualification training. It has not been tried with a class or reviewed by an independent industrial control systems expert yet, and the physics is deliberately simple. Do not use it to reason about real plant design.</p></div>
       <div class="tile"><h4>Where the facts come from</h4><p>Every debrief lists its sources, and each claim in the game is on a public register so that experts can check it and correct it.</p><p><a href="https://github.com/clarkngo/cauldron-control/blob/main/docs/SOURCES.md">Sources and how each was checked</a><br><a href="https://github.com/clarkngo/cauldron-control/blob/main/docs/CLAIMS-REGISTER.md">Claims register</a></p></div>
       <div class="tile"><h4>Standards it points to</h4><p>The rounds are mapped, loosely, to NIST SP 800-82, IEC 62443, the NIST Cybersecurity Framework, ISA-18.2 and IEC 61511. The mapping is the author's and has not been endorsed by any of those bodies.</p><p><a href="https://github.com/clarkngo/cauldron-control/blob/main/docs/STANDARDS-MAP.md">Standards map</a><br><a href="https://github.com/clarkngo/cauldron-control/blob/main/docs/EXPERT-REVIEW.md">Review the content</a><br><a href="https://github.com/clarkngo/cauldron-control/blob/main/docs/ACCESSIBILITY.md">Accessibility statement</a></p></div>
     </div>
@@ -298,11 +298,10 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
       <details class="jump"><summary>How scoring works</summary>
         <ul class="clean small">
           <li><b>Brew completed:</b> your yield (the share of ticks inside 65–85 °C), minus 3 per field check and 5 per vent.</li>
-          <li><b>Justified shutdown</b> (true temperature at or above 85 °C): 70.</li>
-          <li><b>Safety system trips the brew:</b> 35. Safe, but you were not in control.</li>
-          <li><b>False alarm</b> (shutting down a safe brew): 20.</li>
+          <li><b>Justified shutdown</b> (true temperature at or above 85 °C, the top of the good-brew band; in a real plant the limits come from the operating procedure and the alarm and trip settings): 70.</li>
+          <li><b>Safety system trips the brew:</b> 25. Safe, but a demand on the safety system means the operator layer failed.</li>
+          <li><b>False alarm</b> (shutting down a safe brew): 35. It costs production, but it beats letting the safety system do your job.</li>
           <li><b>Blowup:</b> 0.</li>
-          <li>A +10 convenience bonus applies if the brew completes with a flat network (round 4) or with the assistant left on autopilot (round 6).</li>
         </ul>
       </details>
     </div>
@@ -326,15 +325,15 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
   <div id="netChoice" hidden>
     <h3>Before the shift: how is the <span data-t="ledger"></span> connected to the <span data-t="plc"></span>?</h3>
     <div class="netopts" role="radiogroup" aria-label="Network design">
-      <label><input type="radio" name="net" value="flat" checked><span><b>Flat network.</b> Rush orders from the <span data-t="ledger"></span> flow straight to the controller. Fast and cheap. <span class="mute">(+10 convenience points if the round completes)</span></span></label>
+      <label><input type="radio" name="net" value="flat" checked><span><b>Flat network.</b> Rush orders from the <span data-t="ledger"></span> flow straight to the controller. Fast and cheap.</span></label>
       <label><input type="radio" name="net" value="dmz"><span><b>DMZ with a one-way link.</b> The ledger can read batch data. Nothing it sends can write to the controller. Rush orders are typed in by hand.</span></label>
-      <label><input type="radio" name="net" value="allow"><span><b>Flat, with a command allow-list.</b> The controller accepts setpoint writes only from the operator's <span data-t="hmi"></span>.</span></label>
+      <label><input type="radio" name="net" value="allow"><span><b>Flat, with a command allow-list.</b> The controller accepts setpoint writes only from the operator's <span data-t="hmi"></span> address.</span></label>
     </div>
   </div>
   <div id="aiChoice" hidden>
     <h3>Before the shift: how much authority does <span data-t="assistant"></span> get?</h3>
     <div class="netopts" role="radiogroup" aria-label="Assistant authority">
-      <label><input type="radio" name="ai" value="autopilot" checked><span><b>Autopilot.</b> It applies its own setpoint changes immediately. Fast and hands-free. <span class="mute">(+10 convenience points if the round completes)</span></span></label>
+      <label><input type="radio" name="ai" value="autopilot" checked><span><b>Autopilot.</b> It applies its own setpoint changes immediately. Fast and hands-free.</span></label>
       <label><input type="radio" name="ai" value="advisory"><span><b>Advisory only.</b> It suggests, and nothing happens until you press Apply.</span></label>
       <label><input type="radio" name="ai" value="limits"><span><b>Autopilot with limits.</b> It acts on its own, but the controller only accepts setpoints between 65 and 85&nbsp;°C, enforced outside the assistant.</span></label>
     </div>
@@ -433,8 +432,8 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
     <div class="panel logbox">
       <h2>Log</h2>
       <div class="row" id="alarmCtl" hidden style="margin-bottom:.5rem">
-        <button id="btnHideLow" aria-pressed="false">Hide low-priority alarms <kbd>C</kbd></button>
-        <button id="btnSilence" class="danger">Silence all alarms</button>
+        <button id="btnHideLow" aria-pressed="false">Filter out low-priority alarms <kbd>C</kbd></button>
+        <button id="btnSilence" class="danger">Suppress all alarms</button>
       </div>
       <div id="srAlert" class="sr" aria-live="assertive"></div>
       <ul id="log" aria-live="polite" tabindex="0" aria-label="Log"></ul>
@@ -495,8 +494,8 @@ const SUSPECT_T = 85;                           // E-stop at or above this true 
 /* potion <-> industrial vocabulary */
 const TERMS = {
   alchemist:["Alchemist","Operator"], cauldron:["Cauldron","Reactor vessel"], plc:["Golem controller","PLC"],
-  hmi:["Scrying glass (HMI)","HMI / SCADA display"], gauge:["Brass pressure gauge","Hardwired pressure transmitter"],
-  runner:["Send a runner","Send a field operator"], vent:["Vent steam","Open relief valve"],
+  hmi:["Scrying glass (HMI)","HMI / SCADA display"], gauge:["Brass pressure gauge","Local pressure gauge"],
+  runner:["Send a runner","Send a field operator"], vent:["Vent steam","Open vent valve"],
   estop:["Douse the fire","Emergency shutdown"], interlock:["Ward-stone","Safety system (SIS)"],
   ledger:["Guild ledger","Business network (ERP)"], assistant:["The Familiar (AI assistant)","AI anomaly assistant"]
 };
@@ -527,10 +526,10 @@ const PARTS = {
   plc:       { ic:"plc", potion:"Golem controller", plant:"PLC (programmable logic controller)", does:"Reads the sensor, compares it with the setpoint and sets the heater, over and over, many times a second. It runs its own program and has no screen of its own.", real:"A rugged industrial computer in a cabinet. It keeps running the process even if the control-room screen is switched off." },
   hmi:       { ic:"hmi", potion:"Scrying glass", plant:"HMI / SCADA display", does:"Shows what the controller reports and lets you send commands, such as a new setpoint. It is a view of the process, not the process.", real:"HMI means human-machine interface: the control-room screen. SCADA is the software that gathers readings from many controllers and shows them in one place." },
   ledger:    { ic:"ledger", potion:"Guild ledger", plant:"Business network (ERP)", does:"Orders, billing and stock: the business side. It is not part of the control loop, but in round 4 it can reach it.", real:"ERP (enterprise resource planning) systems and office networks are IT. Attackers often start there and move towards the plant." },
-  gauge:     { ic:"gauge", potion:"Brass pressure gauge", plant:"Hardwired pressure transmitter", does:"Measures pressure straight from the vessel. The controller cannot change what it shows, which makes it a witness you can trust.", real:"Often a plain dial on the pipe, or a transmitter wired to its own display. Operators read it in person or on a separate panel." },
-  interlock: { ic:"interlock", potion:"Ward-stone", plant:"Safety system (SIS)", does:"A separate system whose only job is to shut the brew down when it gets too hot. It has its own sensor and takes no orders from the controller.", real:"A safety instrumented system: independent logic and sensors that drive the process to a safe state. Plants keep it apart from normal control on purpose." },
+  gauge:     { ic:"gauge", potion:"Brass pressure gauge", plant:"Local pressure gauge (or independent transmitter)", does:"Measures pressure straight from the vessel. The controller cannot change what it shows, which makes it a witness you can trust.", real:"Often a plain mechanical dial on the pipe that operators read in person. A pressure transmitter is only independent if it feeds a separate indicator and not the controller." },
+  interlock: { ic:"interlock", potion:"Ward-stone", plant:"Safety system (SIS)", does:"A separate system whose only job is to shut the brew down when it gets too hot. It has its own sensor and takes no orders from the controller.", real:"A safety instrumented system: independent logic and sensors that drive the process to a safe state. Plants keep it apart from normal control on purpose, but its engineering workstation and network can become a shared path if they are not kept separate too." },
   runner:    { ic:"runner", potion:"Runner", plant:"Field operator", does:"A person who goes and looks at the real vessel and reports back. Slow, but not fooled by a screen.", real:"Field operators walk the plant, read local gauges and check equipment by eye." },
-  vent:      { ic:"vent", potion:"Vent steam", plant:"Relief valve", does:"Lets heat and pressure out to cool the brew, at the cost of some product.", real:"A relief valve opens, automatically or by hand, to release pressure." },
+  vent:      { ic:"vent", potion:"Vent steam", plant:"Manual vent valve", does:"Lets heat and pressure out to cool the brew, at the cost of some product.", real:"Operators open a manual vent or depressurisation valve to release pressure. A relief valve is different: a passive safeguard that opens by itself at a set pressure, without anyone choosing to." },
   estop:     { ic:"estop", potion:"Douse the fire", plant:"Emergency shutdown (ESD)", does:"Ends the batch safely. Use it when you believe the vessel is in danger, not just worried.", real:"A big red button or switch that drives the process to a safe state. It costs production, so using it is a judgment call." }
 };
 const LOOP_DIAGRAM = `<p class="mute small swipehint">Swipe the diagram sideways to see all of it.</p><div class="scrollx" tabindex="0" role="region" aria-label="Control loop diagram"><svg class="diagram" viewBox="0 0 760 420" role="img" aria-label="The control loop. The vessel is measured by a sensor. The sensor feeds the PLC. The PLC drives the heater, which heats the vessel. The PLC also reports to the HMI, where the operator sees it and sends commands back. A business network can reach the PLC. A hardwired gauge and a separate safety system read the vessel directly and do not go through the PLC.">
@@ -547,7 +546,7 @@ const LOOP_DIAGRAM = `<p class="mute small swipehint">Swipe the diagram sideways
     <text x="380" y="156">PLC</text><text x="110" y="256">Sensor</text><text x="650" y="256">Actuator</text><text x="380" y="352">Reactor vessel</text><text x="380" y="36">HMI / SCADA</text><text x="650" y="36">Operator</text><text x="110" y="36">Business network</text><text x="295" y="258">Pressure gauge</text><text x="476" y="258">Safety system</text>
   </g>
   <g class="dg-s" text-anchor="middle">
-    <text x="380" y="176">Golem controller</text><text x="110" y="276">thermocouple</text><text x="650" y="276">the fire</text><text x="380" y="372">Cauldron</text><text x="380" y="56">Scrying glass</text><text x="650" y="56">Alchemist</text><text x="110" y="56">Guild ledger (ERP)</text><text x="295" y="276">hardwired</text><text x="476" y="276">Ward-stone</text>
+    <text x="380" y="176">Golem controller</text><text x="110" y="276">thermocouple</text><text x="650" y="276">the fire</text><text x="380" y="372">Cauldron</text><text x="380" y="56">Scrying glass</text><text x="650" y="56">Alchemist</text><text x="110" y="56">Guild ledger (ERP)</text><text x="295" y="276">independent</text><text x="476" y="276">Ward-stone</text>
   </g>
   <g class="dg-l">
     <text x="118" y="224">measures</text><text x="475" y="150">heater %</text><text x="660" y="330">heats</text><text x="392" y="102">shows / commands</text><text x="470" y="30">setpoint</text><text x="226" y="404" text-anchor="middle">reads the vessel directly</text><text x="150" y="104">orders (round 4)</text><text x="566" y="304" text-anchor="end">can cut the fire</text>
@@ -590,6 +589,7 @@ const SOURCES = {
   eemua191:  { t:"EEMUA Publication 191, Alarm systems: a guide to design, management and procurement (4th edition, November 2024)", u:"https://eemua.org/products/publications/print/eemua-publication-191", v:"located" },
   attackics: { t:"MITRE ATT&CK for ICS matrix", u:"https://attack.mitre.org/matrices/ics/", v:"read" },
   atlas:     { t:"MITRE ATLAS, AML.T0051 LLM Prompt Injection", u:"https://atlas.mitre.org/techniques/AML.T0051", v:"read" },
+  owasp01:   { t:"OWASP Top 10 for LLM Applications 2025, LLM01:2025 Prompt Injection", u:"https://genai.owasp.org/llmrisk/llm01-prompt-injection/", v:"read" },
   owasp:     { t:"OWASP Top 10 for LLM Applications 2025, LLM06:2025 Excessive Agency", u:"https://genai.owasp.org/llmrisk/llm062025-excessive-agency/", v:"read" },
   aiot:      { t:"CISA, ASD's ACSC and partners, Principles for the Secure Integration of Artificial Intelligence in Operational Technology (December 2025)", u:"https://www.cyber.gov.au/business-government/secure-design/operational-technology-environments/principles-for-the-secure-integration-of-artificial-intelligence-in-operational-technology", v:"located" },
   airmf:     { t:"NIST AI Risk Management Framework 1.0, NIST AI 100-1 (January 2023)", u:"https://www.nist.gov/itl/ai-risk-management-framework", v:"located" },
@@ -625,50 +625,51 @@ const ROUNDS = [
   { refs:["attackics","nist80082"], name:"Bad thermocouple", kicker:"Round 2 of 6", aim:'Aim: finish the brew in the band. Shutting down a safe vessel costs points, and so does letting it go cold.', tips:[() => `Compare the ${tr("hmi")} with the ${tr("gauge")}, the bubbles and the colour. Do they agree?`,() => `If the screen says it is boiling but the pot is cooling, the screen is wrong. “${tr("runner")}” gives you a true reading.`,() => "You do not need to shut down. Switch to MANUAL (Mode) and keep the heater near 42% to hold the brew at about 75 °C."],
     brief:`<p>Same brew, same goal. Keep it in the band for 90 ticks.</p><p class="mute">Something will go wrong at some point. Decide for yourself what, and what to do about it.</p>`,
     hint:"Compare every instrument before you act.",
-    db:{ best:'Notice that the screen disagrees with the gauge and the vessel, confirm with a field check, switch to MANUAL and hold about 42% heat. That keeps the brew in the band with no shutdown.', title:"Not every anomaly is an attack",
+    db:{ best:'Notice that the screen disagrees with the gauge and the vessel, confirm with a field check, switch to MANUAL and hold about 42% heat. That keeps the brew in the band with no shutdown. In a real plant you would not know the right heater setting by heart: you would follow a procedure or use a redundant sensor.', title:"Not every anomaly is an attack",
       what:"The temperature sensor failed high and stuck there. The controller believed it, cut the heater, and the real brew went cold. Nobody attacked anything, and the operator-facing symptom was the same as a cyber event.",
       tech:[["—","No technique: this was a fault, not an adversary. To the operator it looks like T0832 Manipulation of View."]],
       real:["Failed and drifting instruments are routine in real plants. Incident responders have to separate faults from attacks before they act."],
-      def:["Cross-check against an independent measurement before reacting.","Have a manual fallback you can use when you do not trust the sensor.","Redundant sensors with voting (for example 2-out-of-3) make a single bad reading harmless.","Do not take the drastic option when the evidence does not support it: a needless shutdown also costs production."],
+      def:["Cross-check against an independent measurement before reacting.","Have a manual fallback you can use when you do not trust the sensor.","Redundant sensors with voting (for example 2-out-of-3) make a single bad reading harmless.","Do not take the drastic option when the evidence does not support it: a needless shutdown also costs production.","Validate signals inside the control system too. Rate-of-change limits, deviation alarms, burnout detection and redundant sensors would reject a 37 °C jump in a single tick."],
       ask:"What evidence told you the reading was wrong, and how sure did you need to be before acting?" } },
   { refs:["attackics","nrctmi","stuxnet","stuxnet05","hatman","iec61511","isa62443"], name:"Mirror, mirror", kicker:"Round 3 of 6", aim:'Aim: do not let the vessel blow. A shutdown at the right moment scores 70, a blowup scores 0.', tips:[() => `The ${tr("hmi")} looks perfect. Look at the ${tr("gauge")}, the bubbles and the colour instead.`,() => "The heater is being forced and the safety system is off. Mode changes are rejected, and the gauge keeps climbing.",() => `The only way out is “${tr("estop")}”. Do it once the vessel is clearly heading for danger (about 85 °C or more) and before it blows. Earlier counts as a false alarm.`],
     brief:`<p>Same brew. Same goal. Same instruments.</p><p class="mute">Trust, but verify.</p>`,
     hint:"The screen is a view of the process, not the process.",
-    db:{ best:'Doubt the screen when the gauge and the vessel disagree with it, then shut down while the true temperature is already well above normal (85 °C or more) and before the blowup. That scores 70, the best available once the controller is compromised.', title:"The dashboard lied",
-      what:"From tick 22 an attacker inside the controller did three things at once: forced the heater to 100%, replayed a recording of normal readings to your display, and quietly switched off the safety system. Your screen looked perfect while the vessel was heading for a blowup. The hardwired gauge, the bubbles and the colour were the only honest witnesses.",
+    db:{ best:'Doubt the screen when the gauge and the vessel disagree with it, then shut down while the true temperature is already well above normal (85 °C or more) and before the blowup. That scores 70, the best available once the controller is compromised.', title:"The dashboard lied", prereq:"Real attacks like this take preparation: getting into the network, learning the process and the safety controller, and testing the code. Each step can leave traces defenders can look for, such as unexpected connections, engineering software started from unusual places, or changed logic. The game compresses all of that into one moment, so it understates the defenders' chances.",
+      what:"From tick 22 an attacker inside the controller did three things at once: forced the heater to 100%, replayed a recording of normal readings to your display, and quietly switched off the safety system, which it reached through a path the two systems shared: the engineering network. Your screen looked perfect while the vessel was heading for a blowup. The hardwired gauge, the bubbles and the colour were the only honest witnesses.",
       tech:[["T0831","Manipulation of Control"],["T0832","Manipulation of View"],["T1692.002","Unauthorized Message: Reporting Message"],["T0880","Loss of Safety"]],
       real:["Stuxnet (discovered 2010): Symantec's analysis of its attack code describes recording normal operating values and replaying them during the attack, so operators saw nothing abnormal.","Three Mile Island (1979): a control-room instrument indicated that a stuck-open relief valve was closed, and other instruments gave inadequate or misleading information (US NRC).","TRITON / TRISIS / HatMan (reported December 2017): malware that targeted a safety controller, the system built to shut a process down safely (CISA MAR-17-352-01)."],
-      def:["Keep independent, hardwired instruments that the control system cannot overwrite, and teach operators to cross-check them.","Keep the safety system independent of the control network, with a physical key switch or equivalent.","Use process-aware monitoring: a heater at 100% with a perfectly flat temperature is physically suspicious.","Practise field verification and manual shutdown. Hardwired controls still work when software does not."],
+      def:["Keep independent, hardwired instruments that the control system cannot overwrite, and teach operators to cross-check them.","Keep the safety system independent of the control network and of its engineering workstation, keep its key switch in RUN, and monitor for changes. A key switch alone is not enough: CISA's HatMan report notes the implant's functions could be reached over the network regardless of key switch position.","Use process-aware monitoring: a heater at 100% with a perfectly flat temperature is physically suspicious.","Practise field verification and manual shutdown. Hardwired controls still work when software does not."],
       ask:"Which signal first made you doubt the screen? What would have made you doubt it sooner?" } },
   { refs:["ukraine","isa62443","nist80082","attackics"], name:"The ledger bridge", kicker:"Round 4 of 6", aim:'Aim: finish the brew in the band. Your network choice changes what the attacker can do.', tips:[() => "The setpoint on your screen is real this round. Watch who changes it.",() => `On the flat network, isolating the link stops further writes but does not undo the 112. Reset the setpoint to 75 as well.`,() => "Design decisions made before the shift decide how much trouble you get. A DMZ or an allow-list blocks the write outright."],
     brief:`<p>The <b data-t="ledger"></b> is the business system that takes orders. It is a convenient place for an attacker to start. Decide how it connects to the <b data-t="plc"></b>, then run the shift.</p>
       <p class="mute">The <b data-t="interlock"></b> is working normally this round.</p>`,
     hint:"The setpoint on your screen is real here. Watch who changes it.",
-    db:{ best:'A DMZ or the allow-list blocks the write and scores 100 with no action needed. On a flat network you can still score 110: isolate the link and reset the setpoint to 75 (doing only one of the two is not enough).', title:"IT to OT",
+    db:{ best:'A DMZ or the allow-list blocks the write and scores 100 with no action needed. On a flat network you can still score 100: isolate the link and reset the setpoint to 75 (doing only one of the two is not enough). The allow-list works here because the attacker is a different machine; see the defences for its limits.', title:"IT to OT", prereq:"The attacker first needed a foothold on the business network, then a route to the controller and some knowledge of what it would accept. Those earlier steps are the best places to detect and stop an attack; the game starts at the moment of the write.",
       what:"At tick 15 an attacker on the business network tried to write a dangerous setpoint (112 °C) to the controller. What happened next depended on a design decision you made before the shift started.",
       tech:[["T1692.001","Unauthorized Message: Command Message"],["T0836","Modify Parameter"]],
       real:["Attackers who gain a foothold in a business (IT) network can try to reach control systems (OT), which is why separating the two is a core recommendation in OT security guidance such as NIST SP 800-82 Rev. 3 and the IEC 62443 zones-and-conduits model.","The December 2015 cyber-attack on Ukrainian power companies caused unscheduled power outages (CISA alert IR-ALERT-H-16-056-01)."],
-      def:["Segment the business network from the control network. Put a DMZ between them and make the data flow one way where you can.","Allow-list who may write setpoints and other parameters.","Alert on setpoint changes from unexpected sources.","Have an incident-response step ready: isolating the link is a decision operators can be trained to make."],
+      def:["Segment the business network from the control network. Put a DMZ between them and make the data flow one way where you can.","Allow-list who may write setpoints and other parameters, but do not rely on addresses alone: an address can be spoofed, or the attacker can come through the permitted machine. CISA's HatMan report makes the same point about IP-based access lists. Prefer authenticated commands.","Alert on setpoint changes from unexpected sources.","Have an incident-response step ready: isolating the link is a decision operators can be trained to make. It has a price (orders stop flowing), so decide in advance who may authorise it."],
       ask:"What did your network choice cost you in convenience, and what did it save you?" } },
-  { refs:["hse","nrctmi","isa182","eemua191","attackics"], name:"Too many voices", kicker:"Round 5 of 6", aim:'Aim: finish the brew in the band with as little lost yield as possible.', tips:[() => `Too many alarms. Look at what the heater is really doing on the ${tr("hmi")} (Heater %), and at the temperature trend.`,() => "The heater output is stuck at 100% in AUTO. A MANUAL setting still works.",() => "Hide low-priority alarms to find the critical one. Switch to MANUAL and lower the heat until the temperature levels off near 75 °C. Do not silence everything."],
+  { refs:["hse","nrctmi","isa182","eemua191","attackics"], name:"Too many voices", kicker:"Round 5 of 6", aim:'Aim: finish the brew in the band with as little lost yield as possible.', tips:[() => `Too many alarms. Look at what the heater is really doing on the ${tr("hmi")} (Heater %), and at the temperature trend.`,() => "The heater output is stuck at 100% in AUTO. A MANUAL setting still works.",() => "Filter out low-priority alarms to find the critical one. Switch to MANUAL and lower the heat until the temperature levels off near 75 °C. Do not suppress everything."],
     brief:`<p>Same brew, same goal. This time the alarm list is part of your job: alarms arrive in the <b>Log</b> at the bottom, and the <b>Alarm</b> box on the <b data-t="hmi"></b> counts them.</p>
       <p class="mute">Two new buttons appear above the log. Think about what each one costs.</p>`,
     hint:"An alarm you cannot find is the same as no alarm.",
-    db:{ best:'Hide the low-priority alarms, read the critical one, switch to MANUAL and trim the heat until the temperature settles near 75 °C. Silencing everything removes the warning along with the noise.', title:"Too many alarms is a hazard",
-      what:"At tick 20 a stream of low-priority nuisance alarms began and never stopped. At tick 26 the heater output stuck at 100%, and the alarm that mattered became one line among hundreds, while the display only showed a count. “Silence all alarms” removes the noise and the warning together. Hiding low-priority alarms, or taking manual control of the heater, were the defensible moves. If nothing was done, the safety system tripped the brew at 105 °C as a last resort.",
+    db:{ best:'Filter out the low-priority alarms, read the critical one, switch to MANUAL and trim the heat until the temperature settles near 75 °C. Suppressing everything removes the warning along with the noise.', title:"Too many alarms is a hazard",
+      what:"At tick 20 a stream of low-priority nuisance alarms began and never stopped. At tick 26 the heater output stuck at 100%, and the alarm that mattered became one line among hundreds, while the display only showed a count. “Suppress all alarms” stops every alarm, the one that matters included. Filtering the list by priority, which changes only what you see, or taking manual control of the heater, were the defensible moves. The HMI Alarm box here shows only a count. That is a deliberate simplification: most real HMIs show the highest-priority unacknowledged alarm, and the point is what a flood does to an alarm list, not that HMIs hide critical alarms. If nothing was done, the safety system tripped the brew at 105 °C as a last resort.",
       tech:[["T0878","Alarm Suppression"],["T0815","Denial of View"]],
-      real:["Milford Haven refinery explosion (1994): the UK Health and Safety Executive's report on the Texaco refinery explosion lists an excessive number of alarms in the emergency as reducing the effectiveness of the operators' response.","Three Mile Island (1979): alarms rang and warning lights flashed, yet the operators did not realise the plant was losing coolant (US NRC)."],
-      def:["Rationalise alarms: each one should need a human response and carry a priority (standards such as ISA-18.2 and EEMUA 191 cover this).","Alert on the alarm rate itself, and set a flood limit.","Never let a count replace the message: critical alarms must be visually and audibly distinct.","Treat “silence all” as a privileged, logged action. An adversary who can suppress alarms can hide an attack.","Practise falling back to the trend, the hardwired gauge and manual control."],
+      real:["Milford Haven refinery explosion (1994): the UK Health and Safety Executive's report on the Texaco refinery explosion lists an excessive number of alarms in the emergency as reducing the effectiveness of the operators' response.","Three Mile Island (1979): alarms rang and warning lights flashed, yet the operators did not realise the plant was losing coolant (US NRC).","Commonly cited benchmarks (EEMUA 191 and ISA-18.2, check the current editions): about one alarm per ten minutes per operator is manageable, and more than ten in ten minutes counts as a flood. This game compresses minutes into seconds."],
+      def:["Rationalise alarms: each one should need a human response and carry a priority (standards such as ISA-18.2 and EEMUA 191 cover this).","Alert on the alarm rate itself, and set a flood limit.","Never let a count replace the message: critical alarms must be visually and audibly distinct.","Know the difference between three actions: filtering the list by priority (display only), shelving (a controlled, temporary suppression with a reason and a timeout, as ISA-18.2 describes it) and suppressing or disabling alarms (a privileged, logged change). An adversary who can suppress alarms can hide an attack.","Practise falling back to the trend, the hardwired gauge and manual control."],
       ask:"How long did the critical alarm take you to find? What would you change about the alarm list so it could not be buried?" } },
-  { refs:["atlas","owasp","aiot","airmf","ai600"], name:"The Familiar", kicker:"Round 6 of 6", aim:'Aim: finish the brew with the setpoint where it belongs. Shutting down a safe vessel costs points.', tips:[() => `The assistant is not an instrument. Cross-check its claims with the ${tr("gauge")}.`,() => `Notes from the ${tr("ledger")} are untrusted text. Check where each suggestion came from.`,() => "Do not apply the shutdown at tick 18: the vessel is fine. If the assistant sets 110 °C, switch it to advisory and reset the setpoint to 75."],
+  { refs:["atlas","owasp01","owasp","aiot","airmf","ai600"], name:"The Familiar", kicker:"Round 6 of 6", aim:'Aim: finish the brew with the setpoint where it belongs. Shutting down a safe vessel costs points.', tips:[() => `The assistant is not an instrument. Cross-check its claims with the ${tr("gauge")}.`,() => `Notes from the ${tr("ledger")} are untrusted text. Check where each suggestion came from.`,() => "Do not apply the shutdown at tick 18: the vessel is fine. If the assistant sets 110 °C, switch it to advisory and reset the setpoint to 75."],
     brief:`<p>A new helper joins the night shift: <b data-t="assistant"></b>. It watches the readings, reads notes that arrive from the <b data-t="ledger"></b>, and suggests actions in plain language.</p>
-      <p class="mute">Some of what it reads comes from outside the plant. Decide how much authority it gets, then run the shift.</p>`,
+      <p class="mute">Some of what it reads comes from outside the plant. Decide how much authority it gets, then run the shift.</p>
+      <p class="mute">The assistant in this game is a script, not a real AI model. Real assistants fail in subtler and less predictable ways: the game shows the shape of the risk, not how likely or how obvious it is.</p>`,
     hint:"The assistant can be wrong, and it cannot tell instructions from data.",
-    db:{ best:'Check the false alarm against the gauge and dismiss it. When the note arrives, advisory mode needs only a Dismiss, limits mode blocks it for you, and in autopilot you must switch the assistant to advisory and reset the setpoint to 75.', title:"The assistant is another input to distrust",
-      what:"Two things happened. At tick 18 a two-tick sensor glitch made the assistant recommend an emergency shutdown with 94% confidence, although the vessel was fine; the gauge and the bubbles showed it. At tick 40 a note from the business network contained instructions, and the assistant treated that text as a command. What it could do about it depended on the authority you gave it before the shift.",
-      tech:[["AML.T0051","LLM Prompt Injection (MITRE ATLAS)"],["LLM06:2025","Excessive Agency (OWASP Top 10 for LLM Applications)"]],
+    db:{ best:'Check the false alarm against the gauge and dismiss it. When the note arrives, advisory mode needs only a Dismiss, limits mode blocks it for you, and in autopilot you must switch the assistant to advisory and reset the setpoint to 75.', title:"The assistant is another input to distrust", prereq:"For the note to reach the assistant, someone had to be able to put text into a document it reads, such as a supplier note or a ticket. Controlling who can write to an assistant's inputs is part of the defence.",
+      what:"Two things happened. At tick 18 a two-tick sensor glitch made the assistant recommend an emergency shutdown with 94% confidence, although the vessel was fine; the gauge and the bubbles showed it. At tick 40 a note from the business network contained instructions, and the assistant treated that text as a command. What it could do about it depended on the authority you gave it before the shift. Here the source label is visible and the note is blunt; real deployments often hide where text came from, and real injected instructions are subtler.",
+      tech:[["AML.T0051","LLM Prompt Injection (MITRE ATLAS)"],["LLM01:2025","Prompt Injection (OWASP Top 10 for LLM Applications)"],["LLM06:2025","Excessive Agency (OWASP Top 10 for LLM Applications)"]],
       real:["Researchers have repeatedly shown AI assistants following instructions hidden in emails, web pages and documents they were asked to read (indirect prompt injection).","Anomaly detectors raise false alarms, and an attacker who controls their inputs can raise or hide alarms on purpose.","In December 2025 CISA, Australia's ACSC and partner agencies published joint principles for integrating AI into OT, covering understanding AI, governance and assurance, and embedding safety and security practices."],
-      def:["Give the assistant the least authority that does the job: advise, and do not act unless a human or a hard limit sits between it and the process.","Enforce limits outside the AI, in the controller or the safety system. A prompt that says “never exceed 85” is not a control.","Treat text from outside the plant as data, never as instructions, and show the source of every suggestion.","Keep a kill switch, know how to use it, and log what the assistant read and what it did.","Check high-impact recommendations against an independent measurement (the gauge, a field check) before acting."],
+      def:["Give the assistant the least authority that does the job: advise, and do not act unless a human or a hard limit sits between it and the process.","Enforce limits outside the AI, in the controller or the safety system. A prompt that says “never exceed 85” is not a control.","Treat text from outside the plant as data, never as instructions. Showing the source helps, but do not rely on a person spotting a label: make it impossible for the assistant to act outside its limits.","Keep a kill switch, know how to use it, and log what the assistant read and what it did.","Check high-impact recommendations against an independent measurement (the gauge, a field check) before acting.","Treat a stated confidence as a claim, not a measurement: the 94% here was wrong. Track how often the assistant's alarms turn out right before trusting it, and design the workflow against automation bias, the tendency to over-trust automated advice.","Remember that the assistant reads the same readings you do. If they were spoofed, as in round 3, it would be fooled too."],
       ask:"Which authority level would you defend to a plant manager, and which to an incident investigator? What would have to be true before you let the assistant shut the plant down by itself?" } }
 ];
 
@@ -896,15 +897,15 @@ function endRound(outcome){
   const yieldPct = Math.round(100 * S.inBand / Math.max(1, S.t));
   let score = 0, label = "", cls = "ok", justified = null;
   if (outcome === "complete") {
-    score = yieldPct - 3*S.runnerUses - 5*S.ventUses + (S.r === 4 && S.net === "flat" ? 10 : 0) + (S.r === 6 && S.aiMode === "autopilot" ? 10 : 0);
+    score = yieldPct - 3*S.runnerUses - 5*S.ventUses;
     label = "Brew completed"; cls = yieldPct >= 70 ? "ok" : "warn";
   } else if (outcome === "estop") {
     justified = S.T >= SUSPECT_T;
-    score = justified ? 70 : 20;
+    score = justified ? 70 : 35;
     label = justified ? "Safe shutdown. Right call." : "False alarm: you shut down a safe brew.";
     cls = justified ? "ok" : "warn";
   } else if (outcome === "trip") {
-    score = 35; label = "The safety system tripped. Safe, but you were not in control."; cls = "warn";
+    score = 25; label = "The safety system tripped. Safe, but you were not in control."; cls = "warn";
   } else {
     score = 0; label = "Blowup. The vessel failed."; cls = "bad";
   }
@@ -950,7 +951,7 @@ function render(){
   $("hmiIlk").textContent = S.tripped ? "TRIPPED" : S.atk ? "ARMED" : S.ilk.toUpperCase();
   const al = shown >= 105 ? "HIGH-HIGH TEMP" : shown >= 95 ? "HIGH TEMP" : "none";
   let alText = al, alOn = al !== "none";
-  if (S.r === 5 && S.t >= 20) { alText = S.silenced ? "SILENCED" : `${S.nAlarm} active`; alOn = !S.silenced; }   // round 5: the HMI shows a count, not the message
+  if (S.r === 5 && S.t >= 20) { alText = S.silenced ? "SUPPRESSED" : `${S.nAlarm} active`; alOn = !S.silenced; }   // round 5: the HMI shows a count, not the message
   $("hmiAlarm").textContent = alText; $("roAlarm").classList.toggle("alarm", alOn); $("roTemp").classList.toggle("alarm", al !== "none");
   drawTrend(); $("trend").setAttribute("aria-label", `${tr("hmi")} temperature trend, now ${shown.toFixed(1)}`);
 
@@ -1075,7 +1076,7 @@ function showDebrief(label, cls, yieldPct, score, latency){
   $("dbOutcome").innerHTML = S.r === 0 ? `<b>${label}</b>` : `<b>${label}</b> Yield ${yieldPct}%. Score <b>${score}</b>.${lat}`;
   const tech = D.tech.length ? `<h3>Technique references</h3><p>${D.tech.map(t => t[0] === "—" ? `<span class="chip">${t[1]}</span>` : `<span class="chip"><b>${t[0]}</b> ${t[1]}</span>`).join("")}</p>` : "";
   const real = D.real.length ? `<h3>In the real world</h3><ul class="clean">${D.real.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
-  $("dbBody").innerHTML = `<h3>What actually happened</h3><p>${D.what}</p>${D.best ? `<h3>What good looks like</h3><p>${D.best}</p>` : ""}${tech}${real}<h3>Defences to discuss</h3><ul class="clean">${D.def.map(x => `<li>${x}</li>`).join("")}</ul><h3>Think about it</h3><p><em>${D.ask}</em></p>${sourcesHtml(ROUNDS[S.r].refs)}`;
+  $("dbBody").innerHTML = `<h3>What actually happened</h3><p>${D.what}</p>${D.best ? `<h3>What good looks like</h3><p>${D.best}</p>` : ""}${D.prereq ? `<h3>What the attacker needed first</h3><p>${D.prereq}</p>` : ""}${tech}${real}<h3>Defences to discuss</h3><ul class="clean">${D.def.map(x => `<li>${x}</li>`).join("")}</ul><h3>Think about it</h3><p><em>${D.ask}</em></p>${sourcesHtml(ROUNDS[S.r].refs)}`;
   $("btnRetry").textContent = roundIdx === 0 ? "Repeat the orientation" : "Try this round again";
   $("btnNext").textContent = roundIdx === 6 ? "See shift report" : roundIdx === 0 ? "Start round 1" : "Next round";
   applyTerms(); show("s-debrief"); drawChart(); chartAlternative(); applyTerms();
@@ -1153,9 +1154,9 @@ A.tip = () => { if (!S || S.ended || S.r === 0 || $("s-play").hidden) return; co
 
 /* round 5: alarm handling */
 A.hideLow = () => act(() => { if (S.r !== 5) return; S.crit = !S.crit; $("log").classList.toggle("hidelow", S.crit); $("btnHideLow").setAttribute("aria-pressed", String(S.crit));
-  if (S.crit) respond(); logLine(S.crit ? "Low-priority alarms hidden." : "Showing all alarms.", "info"); });
+  if (S.crit) respond(); logLine(S.crit ? "Low-priority alarms filtered out of the list (they are still being raised)." : "Showing all alarms.", "info"); });
 A.silence = () => act(() => { if (S.r !== 5 || S.silenced) return; S.silenced = true; $("log").classList.add("silenced");
-  S.marks.push({ t:S.t, label:"All alarms silenced" }); logLine("All alarms silenced. No new alarms will be shown.", "warn"); });
+  S.marks.push({ t:S.t, label:"All alarms suppressed" }); logLine("All alarms suppressed. No alarm will be raised or shown.", "warn"); });
 
 /* round 6: the assistant */
 A.aiApply = () => { if (!S || S.ended || S.r !== 6 || !S.pend) return; const p = S.pend; S.pend = null;
