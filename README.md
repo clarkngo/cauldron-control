@@ -39,6 +39,7 @@ What is in place to make that review and audit easy:
 - [docs/STANDARDS-MAP.md](docs/STANDARDS-MAP.md): where each round sits against NIST SP 800-82, IEC 62443, the NIST CSF, ISA-18.2 and IEC 61511 (indicative, not endorsed).
 - [docs/EXPERT-REVIEW.md](docs/EXPERT-REVIEW.md): what a reviewer is asked to do, and a public review log (currently empty).
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): the target (WCAG 2.2 AA), what was checked and what was not.
+- [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md): the game ships no third-party code; only the test tools are dependencies.
 - [docs/SIMULATED-REVIEW.md](docs/SIMULATED-REVIEW.md): a critique written by an AI role-playing an expert, and what changed because of it. It is **not** an independent review.
 
 ## Privacy
