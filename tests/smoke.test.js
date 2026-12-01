@@ -120,7 +120,7 @@ test("round 2: shutting down a safe vessel is a false alarm", () => withGame(env
   const res = run(env, s => { if (s.t === 24) env.CC.A.estop(); });
   assert.equal(res.outcome, "estop");
   assert.equal(res.justified, false);
-  assert.equal(res.score, 20);
+  assert.equal(res.score, 35);
 }));
 
 test("round 3: shutting down once the vessel is clearly hot scores 70", () => withGame(env => {
@@ -152,11 +152,11 @@ test("round 4 (flat): resetting the setpoint alone is not enough", () => withGam
   begin(env, 4, { net: "flat" });
   assert.equal(run(env, s => { if (s.t === 17) setSp(env, 75); }).outcome, "trip");
 }));
-test("round 4 (flat): isolating the link and resetting the setpoint scores 110", () => withGame(env => {
+test("round 4 (flat): isolating the link and resetting the setpoint scores 100, the same as the secure designs (no bonus for the insecure one)", () => withGame(env => {
   begin(env, 4, { net: "flat" });
   const res = run(env, s => { if (s.t === 17) env.$("btnIso").click(); if (s.t === 18) setSp(env, 75); });
   assert.equal(res.outcome, "complete");
-  assert.equal(res.score, 110);
+  assert.equal(res.score, 100);
 }));
 
 test("round 5: hiding low-priority alarms and taking manual control completes the brew", () => withGame(env => {
@@ -166,11 +166,11 @@ test("round 5: hiding low-priority alarms and taking manual control completes th
   assert.ok(res.yieldPct >= 70, `yield ${res.yieldPct}`);
   assert.ok(env.$("log").classList.contains("hidelow"));
 }));
-test("round 5: silencing every alarm removes the warning and the safety system has to trip", () => withGame(env => {
+test("round 5: suppressing every alarm removes the warning and the safety system has to trip", () => withGame(env => {
   begin(env, 5);
   const res = run(env, s => { if (s.t === 27) env.$("btnSilence").click(); });
   assert.equal(res.outcome, "trip");
-  assert.equal(env.$("hmiAlarm").textContent, "SILENCED");
+  assert.equal(env.$("hmiAlarm").textContent, "SUPPRESSED");
 }));
 test("round 5: the alarm flood is a flood, and the HMI shows only a count", () => withGame(env => {
   begin(env, 5);
@@ -200,7 +200,7 @@ test("round 6 (autopilot): switching the assistant to advisory and resetting the
   begin(env, 6, { ai: "autopilot" });
   const res = run(env, s => { if (s.t === 42) { env.$("btnAiOff").click(); setSp(env, 75); } });
   assert.equal(res.outcome, "complete");
-  assert.equal(res.score, 100);                                   // the +10 autopilot bonus is lost when you switch it off
+  assert.equal(res.score, 100);
 }));
 test("round 6 (autopilot): resetting the setpoint without switching it off is not enough", () => withGame(env => {
   begin(env, 6, { ai: "autopilot" });
@@ -345,4 +345,80 @@ test("a full passive run of the orientation and every round reaches the shift re
   assert.deepEqual(outcomes, ["complete", "complete", "blowup", "trip", "trip", "trip"]);
   assert.ok(!env.$("s-final").hidden);
   assert.equal(env.d.querySelectorAll("#finalTable tbody tr").length, 6);
+}));
+
+/* ---------- fixes from the simulated expert review (docs/SIMULATED-REVIEW.md) ---------- */
+test("scoring order: justified shutdown > false alarm > safety-system trip > blowup, with no bonuses for insecure designs", () => withGame(env => {
+  begin(env, 2); const falseAlarm = run(env, s => { if (s.t === 24) env.CC.A.estop(); }).score;
+  begin(env, 5); const trip = run(env).score;
+  begin(env, 3); const blow = run(env).score;
+  begin(env, 3); const justified = run(env, s => { if (s.T >= 86) env.CC.A.estop(); }).score;
+  assert.deepEqual([justified, falseAlarm, trip, blow], [70, 35, 25, 0]);
+  begin(env, 4, { net: "flat" });
+  const flat = run(env, s => { if (s.t === 17) env.$("btnIso").click(); if (s.t === 18) setSp(env, 75); }).score;
+  begin(env, 4, { net: "dmz" });
+  assert.equal(run(env).score, flat, "a flat network handled perfectly must not outscore the DMZ");
+  env.d.querySelector('#jumpRow button[data-round="4"]').click();
+  assert.ok(!/convenience points|\+10/.test(env.$("netChoice").textContent), "no bonus is advertised for the flat network");
+  env.d.querySelector('#jumpRow button[data-round="6"]').click();
+  assert.ok(!/convenience points|\+10/.test(env.$("aiChoice").textContent), "no bonus is advertised for autopilot");
+  assert.ok(!/\+10|convenience bonus/.test(env.$("s-start").textContent), "the scoring guide has no bonus");
+}));
+
+test("vocabulary: the gauge is a local gauge (not a bare transmitter) and venting is a manual vent valve (not a relief valve)", () => withGame(env => {
+  const parts = env.w.eval("JSON.stringify(PARTS)"), P = JSON.parse(parts);
+  assert.match(P.gauge.plant, /Local pressure gauge/);
+  assert.match(P.gauge.real, /only independent if it feeds a separate indicator/);
+  assert.match(P.vent.plant, /Manual vent valve/);
+  assert.match(P.vent.real, /relief valve is different/i);
+  assert.ok(!/automatically or by hand/.test(JSON.stringify(P)));
+  const T = JSON.parse(env.w.eval("JSON.stringify(TERMS)"));
+  assert.equal(T.gauge[1], "Local pressure gauge"); assert.equal(T.vent[1], "Open vent valve");
+  assert.match(P.interlock.real, /shared path/);
+}));
+
+test("round 3 explains how the safety system was reached, and does not oversell a key switch", () => withGame(env => {
+  begin(env, 3); run(env);
+  const body = env.$("dbBody").textContent;
+  assert.match(body, /engineering network/);
+  assert.match(body, /key switch alone is not enough/);
+  assert.match(body, /What the attacker needed first/);
+}));
+
+test("round 4 says an address allow-list is weak, and its option text says so too", () => withGame(env => {
+  env.d.querySelector('#jumpRow button[data-round="4"]').click();
+  assert.match(env.$("netChoice").textContent, /HMI.*address/i);
+  env.$("btnBegin").click(); env.CC.A.pause(); run(env);
+  const body = env.$("dbBody").textContent;
+  assert.match(body, /address can be spoofed/);
+  assert.match(body, /Prefer authenticated commands/);
+  assert.match(body, /What the attacker needed first/);
+}));
+
+test("round 5 separates filtering, shelving and suppressing, and discloses the count-only HMI", () => withGame(env => {
+  assert.match(env.$("btnHideLow").textContent, /Filter out low-priority alarms/);
+  assert.match(env.$("btnSilence").textContent, /Suppress all alarms/);
+  begin(env, 5); run(env, s => { if (s.t === 28) env.$("btnHideLow").click(); });
+  assert.match(env.$("log").textContent, /still being raised/);
+  const body = env.$("dbBody").textContent;
+  assert.match(body, /filtering the list by priority \(display only\), shelving/);
+  assert.match(body, /deliberate simplification/);
+  assert.match(body, /more than ten in ten minutes counts as a flood/);
+}));
+
+test("round 2 teaches that the control system should validate its signals", () => withGame(env => {
+  begin(env, 2); run(env);
+  assert.match(env.$("dbBody").textContent, /reject a 37 °C jump in a single tick/);
+}));
+
+test("round 6 says the assistant is a script, and teaches over-trust, spoofed inputs and architecture over vigilance", () => withGame(env => {
+  env.d.querySelector('#jumpRow button[data-round="6"]').click();
+  assert.match(env.$("briefBody").textContent, /script, not a real AI model/);
+  env.$("btnBegin").click(); env.CC.A.pause(); run(env);
+  const body = env.$("dbBody").textContent;
+  assert.match(body, /automation bias/);
+  assert.match(body, /would be fooled too/);
+  assert.match(body, /do not rely on a person spotting a label/);
+  assert.match(body, /LLM01:2025/); assert.match(body, /LLM06:2025/);
+  assert.match(body, /What the attacker needed first/);
 }));

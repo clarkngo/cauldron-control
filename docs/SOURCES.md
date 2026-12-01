@@ -19,17 +19,18 @@ A "Read" source may still be only a summary page. The Symantec Stuxnet entry, fo
 | S6 | EEMUA Publication 191, Alarm systems: a guide to design, management and procurement (4th edition, November 2024) | <https://eemua.org/products/publications/print/eemua-publication-191> | Located, not read in full | 5 |
 | S7 | MITRE ATT&CK for ICS matrix | <https://attack.mitre.org/matrices/ics/> | Read | 2, 3, 4, 5 |
 | S8 | MITRE ATLAS, AML.T0051 LLM Prompt Injection | <https://atlas.mitre.org/techniques/AML.T0051> | Read | 6 |
-| S9 | OWASP Top 10 for LLM Applications 2025, LLM06:2025 Excessive Agency | <https://genai.owasp.org/llmrisk/llm062025-excessive-agency/> | Read | 6 |
-| S10 | CISA, ASD's ACSC and partners, Principles for the Secure Integration of Artificial Intelligence in Operational Technology (December 2025) | <https://www.cyber.gov.au/business-government/secure-design/operational-technology-environments/principles-for-the-secure-integration-of-artificial-intelligence-in-operational-technology> | Located, not read in full | 6 |
-| S11 | NIST AI Risk Management Framework 1.0, NIST AI 100-1 (January 2023) | <https://www.nist.gov/itl/ai-risk-management-framework> | Located, not read in full | 6 |
-| S12 | NIST AI 600-1, Artificial Intelligence Risk Management Framework: Generative AI Profile (July 2024) | <https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf> | Located, not read in full | 6 |
-| S13 | UK Health and Safety Executive, The explosion and fires at the Texaco Refinery, Milford Haven, 24 July 1994 | <https://www.hse.gov.uk/comah/sragtech/casetexaco94.htm> | Read | 5 |
-| S14 | US Nuclear Regulatory Commission, Backgrounder on the Three Mile Island Accident | <https://www.nrc.gov/regulations-legislation/fact-sheets-brochures/backgrounder-on-the-three-mile-island-accident> | Read | 3, 5 |
-| S15 | CISA, IR-ALERT-H-16-056-01, Cyber-Attack Against Ukrainian Critical Infrastructure (revised July 2021) | <https://www.cisa.gov/news-events/ics-alerts/ir-alert-h-16-056-01> | Read | 4 |
-| S16 | CISA (NCCIC / ICS-CERT), MAR-17-352-01 HatMan: Safety System Targeted Malware (18 December 2017) | <https://www.cisa.gov/sites/default/files/documents/MAR-17-352-01%20HatMan%E2%80%94Safety%20System%20Targeted%20Malware_S508C.pdf> | Read | 3 |
-| S17 | Symantec, W32.Stuxnet Dossier (summary page; the full white paper is linked from it) | <https://www.security.com/threat-intelligence/stuxnet-dossier-espionage> | Read | 3 |
-| S18 | Symantec, Stuxnet 0.5: Disrupting Uranium Processing at Natanz | <https://www.symantec.com/connect/blogs/stuxnet-05-disrupting-uranium-processing-natanz> | Located, not read in full | 3 |
-| S19 | W3C, Web Content Accessibility Guidelines (WCAG) 2.2 (Recommendation, December 2024 edition) | <https://www.w3.org/TR/WCAG22/> | Read | documentation only |
+| S9 | OWASP Top 10 for LLM Applications 2025, LLM01:2025 Prompt Injection | <https://genai.owasp.org/llmrisk/llm01-prompt-injection/> | Read | 6 |
+| S10 | OWASP Top 10 for LLM Applications 2025, LLM06:2025 Excessive Agency | <https://genai.owasp.org/llmrisk/llm062025-excessive-agency/> | Read | 6 |
+| S11 | CISA, ASD's ACSC and partners, Principles for the Secure Integration of Artificial Intelligence in Operational Technology (December 2025) | <https://www.cyber.gov.au/business-government/secure-design/operational-technology-environments/principles-for-the-secure-integration-of-artificial-intelligence-in-operational-technology> | Located, not read in full | 6 |
+| S12 | NIST AI Risk Management Framework 1.0, NIST AI 100-1 (January 2023) | <https://www.nist.gov/itl/ai-risk-management-framework> | Located, not read in full | 6 |
+| S13 | NIST AI 600-1, Artificial Intelligence Risk Management Framework: Generative AI Profile (July 2024) | <https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf> | Located, not read in full | 6 |
+| S14 | UK Health and Safety Executive, The explosion and fires at the Texaco Refinery, Milford Haven, 24 July 1994 | <https://www.hse.gov.uk/comah/sragtech/casetexaco94.htm> | Read | 5 |
+| S15 | US Nuclear Regulatory Commission, Backgrounder on the Three Mile Island Accident | <https://www.nrc.gov/regulations-legislation/fact-sheets-brochures/backgrounder-on-the-three-mile-island-accident> | Read | 3, 5 |
+| S16 | CISA, IR-ALERT-H-16-056-01, Cyber-Attack Against Ukrainian Critical Infrastructure (revised July 2021) | <https://www.cisa.gov/news-events/ics-alerts/ir-alert-h-16-056-01> | Read | 4 |
+| S17 | CISA (NCCIC / ICS-CERT), MAR-17-352-01 HatMan: Safety System Targeted Malware (18 December 2017) | <https://www.cisa.gov/sites/default/files/documents/MAR-17-352-01%20HatMan%E2%80%94Safety%20System%20Targeted%20Malware_S508C.pdf> | Read | 3 |
+| S18 | Symantec, W32.Stuxnet Dossier (summary page; the full white paper is linked from it) | <https://www.security.com/threat-intelligence/stuxnet-dossier-espionage> | Read | 3 |
+| S19 | Symantec, Stuxnet 0.5: Disrupting Uranium Processing at Natanz | <https://www.symantec.com/connect/blogs/stuxnet-05-disrupting-uranium-processing-natanz> | Located, not read in full | 3 |
+| S20 | W3C, Web Content Accessibility Guidelines (WCAG) 2.2 (Recommendation, December 2024 edition) | <https://www.w3.org/TR/WCAG22/> | Read | documentation only |
 
 ## Notes on specific facts
 

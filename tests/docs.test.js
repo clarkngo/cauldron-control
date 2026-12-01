@@ -98,3 +98,13 @@ test("the README lists every browser-storage key the game uses, so the privacy s
 test("the game makes no network requests of its own", () => {
   assert.ok(!/\bfetch\s*\(|XMLHttpRequest|navigator\.sendBeacon|new WebSocket|<script[^>]+src=|<link[^>]+href=["']http/i.test(HTML));
 });
+
+test("the simulated review is clearly labelled as not an independent review, and the README and review packet point to it", () => {
+  const doc = fs.readFileSync(path.join(ROOT, "docs/SIMULATED-REVIEW.md"), "utf8");
+  assert.match(doc, /\*\*This is not an independent review\.\*\*/);
+  assert.match(doc, /not\*\* an entry in the review log/);
+  assert.ok(fs.readFileSync(path.join(ROOT, "README.md"), "utf8").includes("docs/SIMULATED-REVIEW.md"));
+  assert.ok(fs.readFileSync(path.join(ROOT, "docs/EXPERT-REVIEW.md"), "utf8").includes("SIMULATED-REVIEW.md"));
+  const log = fs.readFileSync(path.join(ROOT, "docs/EXPERT-REVIEW.md"), "utf8").split("## Review log")[1];
+  assert.match(log, /None yet/, "the simulated review must not appear in the real review log");
+});

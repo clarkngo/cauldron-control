@@ -17,7 +17,7 @@ const CLAIM_SOURCES = {
   2: [null],
   3: [["stuxnet", "stuxnet05"], ["nrctmi"], ["hatman"]],
   4: [["nist80082", "isa62443"], ["ukraine"]],
-  5: [["hse"], ["nrctmi"]],
+  5: [["hse"], ["nrctmi"], null],
   6: [["atlas"], null, ["aiot"]]
 };
 
@@ -88,7 +88,8 @@ This is every factual statement the game makes after a round, with the sources i
     out += `## ${id}. ${r.name}: ${cell(db.title)}\n\nRound sources: ${src}\n\n| ID | Type | Statement | Sources | Verdict and comment |\n|---|---|---|---|---|\n`;
     const row = (n, type, text, srcs) => { out += `| ${id}-${n} | ${type} | ${cell(text)} | ${srcs} | |\n`; };
     row("E1", "What happens", db.what, src);
-    db.tech.forEach((t, j) => row(`T${j + 1}`, "Technique", `${t[0]} ${t[1]}`, t[0].startsWith("AML") ? num("atlas") : t[0].startsWith("LLM") ? num("owasp") : num("attackics")));
+    db.tech.forEach((t, j) => row(`T${j + 1}`, "Technique", `${t[0]} ${t[1]}`, t[0].startsWith("AML") ? num("atlas") : t[0].startsWith("LLM01") ? num("owasp01") : t[0].startsWith("LLM") ? num("owasp") : num("attackics")));
+    if (db.prereq) row("P1", "Attacker prerequisites", db.prereq, "none (general statement: please confirm or correct)");
     db.real.forEach((t, j) => { const m = (CLAIM_SOURCES[i] || [])[j]; row(`W${j + 1}`, "Real world", t, m ? m.map(num).join(", ") : "none (general statement: please confirm or correct)"); });
     db.def.forEach((t, j) => row(`D${j + 1}`, "Defence", t, src));
     if (db.best) row("B1", "Best play", db.best, "model of the game, not a source");
@@ -105,7 +106,7 @@ The physics is deliberately simple. Reviewers are asked whether each simplificat
 | M3 | Controller output = ${k.BASE_HEAT} + 6 × (setpoint − reading), limited to 0 to 100%. | Is a proportional-only controller acceptable for illustration (no integral term)? |
 | M4 | Pressure = 1.0 + 0.012 × (T − 20) bar. The gauge shows 1.5 to 1.8 bar as normal, up to 2.05 as high, and above that as danger. | Is a linear pressure-temperature relation acceptable? |
 | M5 | The safety system trips the process at ${k.TRIP} °C when armed. The vessel fails at ${k.BLOW} °C. | Is it acceptable to show a trip well below the failure point? |
-| M6 | A shutdown counts as justified if the true temperature is at least ${k.SUSPECT_T} °C. | Is this a reasonable threshold for scoring a shutdown decision? |
+| M6 | A shutdown counts as justified if the true temperature is at least ${k.SUSPECT_T} °C, the top of the good-brew band. In a real plant the limits come from the operating procedure and the alarm and trip settings. | Is this an acceptable simplification for scoring a shutdown decision, and is the scoring order (justified shutdown, false alarm, safety-system trip, blowup) right? |
 | M7 | Venting removes 3 °C per tick for 5 ticks, then is unavailable for 10 ticks. A field check takes 3 ticks and returns the true temperature. | Are these relative magnitudes reasonable? |
 | M8 | One tick is a little under a second of real time by default. A 90-tick round is about 81 seconds. Real processes are far slower. | Does compressing time distort any lesson? |
 | M9 | Anomalies begin at ticks ${Object.entries(k.ANOM).map(([r, t]) => `round ${r}: ${t}`).join(", ")}. | Are the response windows realistic enough to teach from? |
@@ -115,7 +116,7 @@ The physics is deliberately simple. Reviewers are asked whether each simplificat
 
 ## Scoring
 
-A completed brew scores its yield (the share of ticks inside the band) minus 3 per field check and 5 per vent. A justified shutdown scores 70, a safety-system trip 35, a false alarm 20 and a blowup 0. Convenience bonuses of 10 apply to a completed round 4 on a flat network and a completed round 6 on autopilot. Scores are feedback for learners, not a certification.
+A completed brew scores its yield (the share of ticks inside the band) minus 3 per field check and 5 per vent. A justified shutdown scores 70, a false alarm 35, a safety-system trip 25 and a blowup 0. The order is deliberate: a needless shutdown costs production, but a demand on the safety system means the operator layer failed, so it scores lower. There are no bonuses for insecure designs. Scores are feedback for learners, not a certification.
 `;
   return out;
 }

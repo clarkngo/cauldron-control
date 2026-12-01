@@ -2,6 +2,8 @@
 
 **Status: no independent expert review has been completed yet.** This page exists so that one can be done efficiently. Until a review is on record in the log at the bottom, treat the content as the author's best effort from public sources.
 
+A critique written by an AI role-playing an expert, and the changes it prompted, are in [SIMULATED-REVIEW.md](SIMULATED-REVIEW.md). Please read it so you do not repeat settled points, but do not treat it as a substitute for your own judgement.
+
 ## What is being asked
 
 About 45 to 90 minutes from someone with industrial control system, process safety, alarm management or OT security experience (or, for round 6, AI security). You do not need to play the whole game, but ten minutes with it helps: [play it](https://clarkngo.github.io/cauldron-control/).
