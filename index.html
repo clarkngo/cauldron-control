@@ -22,6 +22,9 @@
 [hidden]{display:none!important}
 html{color-scheme:dark;scroll-padding-top:100px}
 @media(max-width:859px){html{scroll-padding-bottom:190px}}   /* keep a focused control clear of the sticky coach banner and the fixed action bar */
+#brandHome{display:flex;align-items:center;gap:.6rem;min-height:44px;background:none;border:0;padding:0 .2rem;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;border-radius:8px}
+#brandHome .brandicon{font-size:1.5rem}
+#brandHome:hover .brandname{color:var(--brass)}
 .skip{position:absolute;left:-999px;top:0;z-index:100;background:var(--brass);color:#1a1409;padding:.7rem 1rem;font-weight:700;border-radius:0 0 8px 0}
 .skip:focus{left:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -119,6 +122,7 @@ details.settings[open]>summary{border-color:var(--brass)}
 .settings-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.8rem;display:grid;gap:.5rem;width:min(320px,calc(100vw - 32px));box-shadow:0 10px 30px #000a}
 .settings-panel p{margin:0}
 @media(max-width:600px){details.settings{flex:1 1 100%}.settings-panel{position:static;width:auto;margin-top:6px}}
+body.fx #pot .flame{animation:none}
 body.still .bub,body.still .flame{animation:none}body.still .bub{opacity:.5}body.still .progress>i{transition:none}
 .banner.coach{position:sticky;top:0;z-index:9;border-color:var(--info)}
 .banner.coach button{margin-left:.5rem;min-height:36px;padding:.25rem .8rem}
@@ -197,7 +201,7 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
 <a class="skip" href="#main">Skip to content</a>
 <div id="statusLive" class="sr" role="status" aria-live="polite"></div>
 <header class="top">
-  <div class="brand"><span aria-hidden="true" style="font-size:1.5rem">⚗️</span><h1>Cauldron Control</h1></div>
+  <div class="brand"><h1><button type="button" id="brandHome" aria-label="Cauldron Control, back to the home screen"><span aria-hidden="true" class="brandicon">⚗️</span><span class="brandname">Cauldron Control</span></button></h1></div>
   <div class="row">
     <label class="switch"><input type="checkbox" id="plantToggle"> <span>Real-plant view</span></label>
     <details class="settings" id="settings"><summary>Settings</summary>
@@ -447,6 +451,8 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
   <div id="dbOutcome" class="banner"></div>
   <p class="mute small">Solid line: what was really happening. Dashed line: what the <span data-t="hmi"></span> showed. Shaded band: the good-brew range.</p>
   <canvas id="dbChart" width="960" height="280" role="img" aria-labelledby="dbChartText"></canvas>
+  <p id="chartCap" class="small mute" aria-hidden="true"></p>
+  <div class="row" id="chartCtl" hidden><button id="btnReplay" class="small">Replay the chart</button><button id="btnSkipChart" class="small" hidden>Skip the animation</button></div>
   <p id="dbChartText" class="small"></p>
   <details class="jump" id="dbTableBox"><summary>Show the chart as a table</summary>
     <div class="scrollx" tabindex="0" role="region" aria-label="Chart data table"><table id="dbTable"><caption class="sr">True temperature and the temperature the HMI showed, every 5 ticks</caption>
@@ -783,7 +789,7 @@ function addAlarm(sev, text){
   if (sev !== "low") sfx(sev); else if (S.lowSnd !== S.t) { S.lowSnd = S.t; sfx("low"); }   // at most one nuisance blip per tick
   const li = document.createElement("li"); li.dataset.sev = sev;
   li.textContent = `[${String(S.t).padStart(2,"0")}] ALARM ${sev.toUpperCase()}: ${text}`;
-  $("log").prepend(li);
+  $("log").prepend(li); FX.alarm(li, sev);
   while ($("log").children.length > 250) $("log").lastChild.remove();
   if (sev === "crit") $("srAlert").textContent = `Critical alarm: ${text}`;   // only critical alarms are announced to screen readers
 }
@@ -940,6 +946,7 @@ function render(){
   $("steam").setAttribute("opacity", clamp((T - 85) / 25, 0, 0.9));
   $("fire").setAttribute("transform", `translate(0 ${(1 - clamp(S.heat/100,0.12,1)) * 18}) `);
   $("fire").style.opacity = clamp(0.25 + S.heat / 100, 0.25, 1);
+  FX.vessel(T, S.heat);
   $("potCaption").textContent = potWords(T); $("pot").setAttribute("aria-label", `${tr("cauldron")}. ${potWords(T)}`);
 
   /* hmi */
@@ -993,16 +1000,135 @@ function drawTrend(){
   g.stroke();
 }
 
+/* ================= visual effects (no libraries) =================
+   Optional polish, built on requestAnimationFrame and the browser's Web Animations API. Every effect is driven by the TRUE state,
+   exactly as the static visuals are, so the vessel and the gauge stay honest witnesses: nothing here ever reads what the HMI shows.
+   Nothing runs when Reduce motion is on, and the game plays identically without it. */
+const FX = (() => {
+  const on = () => typeof window.requestAnimationFrame === "function" && !still;
+  const ease = {
+    inOut: t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
+    settle: t => t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - .75) * (2 * Math.PI / 3)) + 1,   // a little overshoot, like a real needle
+    linear: t => t
+  };
+  const running = new Set(), anims = [];
+  let st = { speed: .8, amp: .6, flame: .4 }, target = null, phase = 0, loopId = 0, lastNow = 0, ticking = false;
+  let chartRun = null, needleRun = null, lastNeedle = null, cache = null;
+  const nd = { a: -120 };
+
+  /* a tiny tween: calls update(eased 0..1) every frame for `dur` ms */
+  function tween(dur, easing, update, done){
+    let t0 = null, id = 0, dead = false;
+    const h = { cancel(){ dead = true; window.cancelAnimationFrame(id); running.delete(h); } };
+    const step = now => {
+      if (dead) return; if (t0 === null) t0 = now;
+      const p = Math.min(1, (now - t0) / dur); update(easing(p), p);
+      if (p < 1) id = window.requestAnimationFrame(step); else { dead = true; running.delete(h); if (done) done(); }
+    };
+    running.add(h); id = window.requestAnimationFrame(step); return h;
+  }
+  /* the Web Animations API leaves no inline styles behind, so nothing can be stuck half-faded */
+  function play(el, frames, opts){
+    if (typeof el.animate !== "function") return;
+    const a = el.animate(frames, opts); anims.push(a);
+    const drop = () => { const i = anims.indexOf(a); if (i >= 0) anims.splice(i, 1); };
+    a.onfinish = drop; a.oncancel = drop;
+  }
+  const els = () => cache || (cache = { surface: $("surface"), liquid: $("liquid"), flames: [...document.querySelectorAll("#fire .flame")], steam: [...document.querySelectorAll("#steam path")] });
+
+  /* the cauldron: the surface sloshes, the flames lick and the steam rises, faster and harder as the TRUE temperature and heat rise */
+  function frame(now){
+    const dt = lastNow ? Math.min(100, now - lastNow) : 16; lastNow = now;
+    if (target) { const k = 1 - Math.exp(-dt / 300); st.speed += (target.speed - st.speed) * k; st.amp += (target.amp - st.amp) * k; st.flame += (target.flame - st.flame) * k; }
+    phase += (dt / 1000) * st.speed * 6.2832;
+    const e = els();
+    e.surface.setAttribute("ry", (10 + Math.sin(phase) * st.amp * 0.4).toFixed(2));
+    e.liquid.setAttribute("y", (100 + Math.sin(phase * 1.3 + 1) * st.amp * 0.3).toFixed(2));
+    e.flames.forEach((f, i) => { const w = Math.sin(phase * 3 + i * 1.7) * 0.05 + Math.sin(phase * 5.3 + i) * 0.03, k = 0.5 + st.flame;
+      f.style.transform = `scale(${(1 - w * 0.6 * k).toFixed(3)}, ${(1 + w * k).toFixed(3)})`; });
+    e.steam.forEach((p, i) => { const c = (phase * 0.06 + i / 3) % 1; p.setAttribute("transform", `translate(0 ${(-24 * c).toFixed(1)})`); p.setAttribute("opacity", Math.sin(c * Math.PI).toFixed(2)); });
+    loopId = window.requestAnimationFrame(frame);
+  }
+  function resetVessel(){
+    const e = els(); e.surface.setAttribute("ry", "10"); e.liquid.setAttribute("y", "100");
+    e.flames.forEach(f => { f.style.transform = ""; }); e.steam.forEach(p => { p.removeAttribute("transform"); p.removeAttribute("opacity"); });
+  }
+  function stopVessel(){ if (typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(loopId); ticking = false; lastNow = 0; document.body.classList.remove("fx"); resetVessel(); }
+  function vessel(T, heat){
+    if (!on()) return;
+    const k = clamp((T - 55) / 55, 0, 1);
+    target = { speed: +(.8 + k * 3.2).toFixed(3), amp: +(.6 + k * 3.4).toFixed(3), flame: +clamp(heat / 100, .15, 1).toFixed(3) };
+    if (!ticking) { ticking = true; st = { ...target }; document.body.classList.add("fx"); loopId = window.requestAnimationFrame(frame); }
+  }
+
+  /* the gauge needle settles like a real one (a little overshoot), or jumps straight there without motion */
+  const setNeedle = a => { const n = $("needle"); if (n) n.setAttribute("transform", `rotate(${a.toFixed(2)} 110 112)`); };
+  function aim(angle){
+    if (needleRun) { needleRun.cancel(); needleRun = null; }
+    if (!on() || lastNeedle === null) { nd.a = angle; setNeedle(angle); }
+    else { const from = nd.a; needleRun = tween(850, ease.settle, p => { nd.a = from + (angle - from) * p; setNeedle(nd.a); }, () => { needleRun = null; nd.a = angle; setNeedle(angle); }); }
+    lastNeedle = angle;
+  }
+
+  /* the debrief chart replays in two steps: first what the screen showed, then what was really happening */
+  const setCap = t => { const c = $("chartCap"); if (c) c.textContent = t; };
+  function finishChart(){ chartRun = null; drawChart(); setCap(""); $("btnSkipChart").hidden = true; $("btnReplay").disabled = false; }
+  function stopChart(){ if (chartRun) { chartRun.cancel(); chartRun = null; } setCap(""); if ($("btnSkipChart")) { $("btnSkipChart").hidden = true; $("btnReplay").disabled = false; } }
+  function skipChart(){ if (!chartRun) return; chartRun.cancel(); finishChart(); $("btnReplay").focus(); }
+  function replayChart(){
+    stopChart();
+    const h = S.hist; $("chartCtl").hidden = !on();
+    if (!h.length || !on()) { drawChart(); return; }
+    const last = h[h.length - 1].t, T1 = 1800, GAP = 400, T2 = 2200, state = { shown: 0, truth: 0 };
+    $("btnSkipChart").hidden = false; $("btnReplay").disabled = true;
+    chartRun = tween(T1 + GAP + T2, ease.linear, p => {
+      const ms = p * (T1 + GAP + T2);
+      state.shown = last * ease.inOut(Math.min(1, ms / T1)); state.truth = last * ease.inOut(clamp((ms - T1 - GAP) / T2, 0, 1));
+      setCap(ms < T1 + GAP ? "What the screen showed" : "What was really happening");
+      drawChart({ shown: state.shown, truth: state.truth });
+    }, finishChart);
+  }
+
+  /* screens fade and rise in; new alarms slide in, and critical ones flash */
+  const ENTER = {
+    "s-start": "#s-start .hero .herotext > *, #s-start .hero .heroart, #s-start .band > h3, #s-start .tile, #s-start .pathgrid button",
+    "s-brief": "#s-brief > :not([hidden])", "s-debrief": "#s-debrief > :not([hidden])", "s-final": "#s-final > :not([hidden])"
+  };
+  function enter(id){
+    if (!on() || !ENTER[id]) return;
+    const targets = [...document.querySelectorAll(ENTER[id])], gap = Math.min(45, 600 / Math.max(1, targets.length));
+    targets.forEach((el, i) => play(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 450, delay: i * gap, easing: "cubic-bezier(.22,.61,.36,1)", fill: "backwards" }));
+  }
+  function alarm(li, sev){
+    if (!on()) return;
+    if (sev === "crit") play(li, [{ backgroundColor: "rgba(240,106,90,.55)" }, { backgroundColor: "rgba(240,106,90,0)" }], { duration: 1400, easing: "ease-out" });
+    else if (sev === "high") play(li, [{ backgroundColor: "rgba(240,179,74,.35)" }, { backgroundColor: "rgba(240,179,74,0)" }], { duration: 1000 });
+    else play(li, [{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], { duration: 220 });
+  }
+
+  function screen(id){ if (id !== "s-debrief") stopChart(); if (id !== "s-play") stopVessel(); enter(id); }
+  function refresh(){                                      // called when Reduce motion changes
+    if (on()) { if (S && !$("s-play").hidden) vessel(S.T, S.heat); return; }
+    anims.slice().forEach(a => a.cancel()); running.forEach(h => h.cancel()); needleRun = null;
+    stopVessel(); stopChart(); if (lastNeedle !== null) setNeedle(lastNeedle);
+    const c = $("chartCtl"); if (c) c.hidden = true;
+  }
+  return { on, vessel, aim, resetNeedle: () => { lastNeedle = null; }, replayChart, skipChart, stopChart, alarm, screen, refresh,
+           debug: () => ({ ticking, chart: !!chartRun, animations: anims.length + running.size, target }) };
+})();
+
 function drawGauge(P){
   const svg = $("gauge"), cx = 110, cy = 112, R = 84, a0 = -120, a1 = 120, lo = 1.0, hi = 2.4;
   const ang = v => a0 + (v - lo) / (hi - lo) * (a1 - a0);
-  const pt = (a,r) => [cx + r * Math.sin(a * Math.PI/180), cy - r * Math.cos(a * Math.PI/180)];
-  const arc = (v0,v1,color) => { const [x0,y0] = pt(ang(v0),R), [x1,y1] = pt(ang(v1),R);
-    return `<path d="M${x0} ${y0} A${R} ${R} 0 ${ang(v1)-ang(v0) > 180 ? 1 : 0} 1 ${x1} ${y1}" stroke="${color}" stroke-width="10" fill="none"/>`; };
-  const [nx,ny] = pt(ang(clamp(P,lo,hi)), R - 14);
-  svg.innerHTML = arc(1.0,1.5,"#8196a4") + arc(1.5,1.8,"#5fbf8f") + arc(1.8,2.05,"#f0b34a") + arc(2.05,2.4,"#f06a5a") +
-    `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#f1e8da" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="#d9a441"/>` +
-    `<text x="${cx}" y="${cy+26}" text-anchor="middle" fill="#b4a791" font-size="12">bar</text>`;
+  if (!svg.querySelector("#needle")) {                                   // the dial is drawn once; only the needle moves
+    const pt = (a,r) => [cx + r * Math.sin(a * Math.PI/180), cy - r * Math.cos(a * Math.PI/180)];
+    const arc = (v0,v1,color) => { const [x0,y0] = pt(ang(v0),R), [x1,y1] = pt(ang(v1),R);
+      return `<path d="M${x0} ${y0} A${R} ${R} 0 ${ang(v1)-ang(v0) > 180 ? 1 : 0} 1 ${x1} ${y1}" stroke="${color}" stroke-width="10" fill="none"/>`; };
+    svg.innerHTML = arc(1.0,1.5,"#8196a4") + arc(1.5,1.8,"#5fbf8f") + arc(1.8,2.05,"#f0b34a") + arc(2.05,2.4,"#f06a5a") +
+      `<g id="needle"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - (R - 14)}" stroke="#f1e8da" stroke-width="4" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="7" fill="#d9a441"/>` +
+      `<text x="${cx}" y="${cy+26}" text-anchor="middle" fill="#b4a791" font-size="12">bar</text>`;
+  }
+  FX.aim(ang(clamp(P,lo,hi)));
 }
 
 /* chart for the debrief: truth vs what was shown */
@@ -1016,7 +1142,8 @@ function chartAlternative(){
   const keep = new Set([1, h[h.length - 1].t, ...S.marks.map(m => m.t)]); for (let t = 5; t <= h[h.length - 1].t; t += 5) keep.add(t);
   $("dbTable").tBodies[0].innerHTML = h.filter(p => keep.has(p.t)).map(p => `<tr><td class="num">${p.t}</td><td class="num">${p.T.toFixed(1)}</td><td class="num">${p.shown.toFixed(1)}</td><td class="num">${pressure(p.T).toFixed(2)}</td></tr>`).join("");
 }
-function drawChart(){
+function drawChart(p = {}){
+  const lim = { shown: p.shown ?? Infinity, truth: p.truth ?? Infinity };
   const c = $("dbChart"), g = c.getContext("2d"), W = c.width, H = c.height, pad = {l:44,r:12,t:12,b:26};
   g.clearRect(0,0,W,H);
   const span = S.r === 0 ? Math.max(30, S.t) : TICKS, lo = 40, hi = 130, X = t => pad.l + t / span *(W - pad.l - pad.r), Y = v => H - pad.b - (clamp(v,lo,hi) - lo) / (hi - lo) * (H - pad.t - pad.b);
@@ -1025,12 +1152,17 @@ function drawChart(){
   [40,65,85,105,120].forEach(v => { g.beginPath(); g.moveTo(pad.l,Y(v)); g.lineTo(W-pad.r,Y(v)); g.stroke(); g.fillText(v, 8, Y(v)+4); });
   g.fillStyle = "#f06a5a"; g.fillText("trip 105", W-pad.r-60, Y(TRIP)-4); g.fillText("blowup 120", W-pad.r-76, Y(BLOW)-4);
   [0,1/3,2/3,1].forEach(f => { const t = Math.round(span * f); g.fillStyle = "#b4a791"; g.fillText(t, X(t)-6, H-8); });
-  const line = (key, color, dash) => { g.strokeStyle = color; g.lineWidth = 3; g.setLineDash(dash); g.beginPath();
-    S.hist.forEach((p,i) => { const x = X(p.t), y = Y(p[key]); i ? g.lineTo(x,y) : g.moveTo(x,y); }); g.stroke(); g.setLineDash([]); };
-  line("shown", "#7db7e8", [8,6]); line("T", "#f0a43a", []);
-  S.marks.forEach(m => { g.strokeStyle = "#f1e8da"; g.lineWidth = 1; g.setLineDash([2,3]); g.beginPath(); g.moveTo(X(m.t),pad.t); g.lineTo(X(m.t),H-pad.b); g.stroke(); g.setLineDash([]);
+  const line = (key, color, dash, limit) => { g.strokeStyle = color; g.lineWidth = 3; g.setLineDash(dash); g.beginPath(); let started = false, prev = null;
+    for (const q of S.hist) {
+      if (q.t > limit) { if (prev && started) { const f = (limit - prev.t) / (q.t - prev.t); g.lineTo(X(limit), Y(prev[key] + (q[key] - prev[key]) * f)); } break; }
+      const x = X(q.t), y = Y(q[key]); started ? g.lineTo(x, y) : g.moveTo(x, y); started = true; prev = q;
+    }
+    g.stroke(); g.setLineDash([]); };
+  line("shown", "#7db7e8", [8,6], lim.shown); line("T", "#f0a43a", [], lim.truth);
+  S.marks.filter(m => m.t <= lim.truth).forEach(m => { g.strokeStyle = "#f1e8da"; g.lineWidth = 1; g.setLineDash([2,3]); g.beginPath(); g.moveTo(X(m.t),pad.t); g.lineTo(X(m.t),H-pad.b); g.stroke(); g.setLineDash([]);
     g.fillStyle = "#f1e8da"; g.fillText(m.label, Math.min(X(m.t)+4, W-150), pad.t+12); });
-  g.fillStyle = "#f0a43a"; g.fillText("true", pad.l+8, pad.t+28); g.fillStyle = "#7db7e8"; g.fillText("shown on HMI", pad.l+46, pad.t+28);
+  if (lim.truth > 0) { g.fillStyle = "#f0a43a"; g.fillText("true", pad.l+8, pad.t+28); }
+  if (lim.shown > 0) { g.fillStyle = "#7db7e8"; g.fillText("shown on HMI", pad.l+46, pad.t+28); }
 }
 
 /* ================= screens ================= */
@@ -1039,7 +1171,7 @@ function pageTitle(id){
   return id === "s-start" ? "Cauldron Control" : id === "s-final" ? "Shift report – Cauldron Control"
     : `${id === "s-brief" ? "Briefing" : id === "s-play" ? "In play" : "Debrief"}: ${n} – Cauldron Control`;
 }
-function show(id){ ["s-start","s-brief","s-play","s-debrief","s-final"].forEach(s => { $(s).hidden = s !== id; }); document.title = pageTitle(id); ambUpdate(); window.scrollTo(0,0); const h = $(id).querySelector("h2,h3"); if (h) { h.tabIndex = -1; h.focus({preventScroll:true}); } }
+function show(id){ ["s-start","s-brief","s-play","s-debrief","s-final"].forEach(s => { $(s).hidden = s !== id; }); document.title = pageTitle(id); ambUpdate(); window.scrollTo(0,0); const h = $(id).querySelector("h2,h3"); if (h) { h.tabIndex = -1; h.focus({preventScroll:true}); } FX.screen(id); }
 
 function showBrief(){
   const R = ROUNDS[roundIdx];
@@ -1050,7 +1182,7 @@ function showBrief(){
 function startRound(){
   if (roundIdx === 4) net = document.querySelector("input[name=net]:checked").value;
   if (roundIdx === 6) aiMode = document.querySelector("input[name=ai]:checked").value;
-  newRound(roundIdx);
+  newRound(roundIdx); FX.resetNeedle();
   $("log").className = ""; $("log").setAttribute("aria-live", roundIdx === 5 ? "off" : "polite");   // round 5 floods the log; only critical alarms are announced
   $("tipBox").hidden = true; $("btnTip").hidden = roundIdx === 0; $("btnTip").disabled = false; $("btnTip").firstChild.textContent = "Need a hint? ";
   $("aiMsgs").innerHTML = ""; $("srAlert").textContent = ""; $("btnHideLow").setAttribute("aria-pressed", "false");
@@ -1079,7 +1211,7 @@ function showDebrief(label, cls, yieldPct, score, latency){
   $("dbBody").innerHTML = `<h3>What actually happened</h3><p>${D.what}</p>${D.best ? `<h3>What good looks like</h3><p>${D.best}</p>` : ""}${D.prereq ? `<h3>What the attacker needed first</h3><p>${D.prereq}</p>` : ""}${tech}${real}<h3>Defences to discuss</h3><ul class="clean">${D.def.map(x => `<li>${x}</li>`).join("")}</ul><h3>Think about it</h3><p><em>${D.ask}</em></p>${sourcesHtml(ROUNDS[S.r].refs)}`;
   $("btnRetry").textContent = roundIdx === 0 ? "Repeat the orientation" : "Try this round again";
   $("btnNext").textContent = roundIdx === 6 ? "See shift report" : roundIdx === 0 ? "Start round 1" : "Next round";
-  applyTerms(); show("s-debrief"); drawChart(); chartAlternative(); applyTerms();
+  applyTerms(); show("s-debrief"); FX.replayChart(); chartAlternative(); applyTerms();
 }
 const latestResults = () => { const m = {}; results.forEach(r => { m[r.round] = r; }); return Object.values(m).sort((a,b) => a.round - b.round); };   // retries replace earlier attempts in the report
 function showFinal(){
@@ -1191,12 +1323,23 @@ paintNeutral();
 /* ================= wiring ================= */
 $("plantToggle").addEventListener("change", e => { plant = e.target.checked; applyTerms(); if (S && S.r === 0 && !S.ended && !$("s-play").hidden) coach(); if (S && S.tipN && !S.ended && !$("s-play").hidden) renderTips(); });
 $("btnStart").onclick = () => { roundIdx = 0; results = []; showBrief(); };
+/* clicking the title goes home; leaving a round in progress asks first */
+function goHome(){
+  const live = !!S && !S.ended && !$("s-play").hidden;
+  if (live && typeof window.confirm === "function" && !window.confirm("Leave this round and go back to the home screen? Your progress in this round will be lost.")) return;
+  if (S && !S.ended) S.ended = true;                         // stop the round without recording a result
+  clearInterval(timer); timer = null; paused = false;
+  if (!$("s-start").hidden) { window.scrollTo(0, 0); return; }
+  show("s-start");
+}
+$("brandHome").onclick = goHome;
+$("btnReplay").onclick = () => FX.replayChart(); $("btnSkipChart").onclick = FX.skipChart;
 $("btnTip").onclick = A.tip; $("btnStatus").onclick = A.status;
 /* accessibility preferences: reduced motion (default follows the system) and single-key shortcuts (WCAG 2.1.4 needs a way to turn them off) */
 let keysOn = true, still = false;
 try { keysOn = localStorage.getItem("cc-keys") !== "off"; const m = localStorage.getItem("cc-motion");
   still = m ? m === "reduced" : !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
-function paintPrefs(){ document.body.classList.toggle("still", still); $("motionToggle").checked = still; $("keysToggle").checked = keysOn; }
+function paintPrefs(){ document.body.classList.toggle("still", still); $("motionToggle").checked = still; $("keysToggle").checked = keysOn; FX.refresh(); }
 $("motionToggle").onchange = e => { still = e.target.checked; try { localStorage.setItem("cc-motion", still ? "reduced" : "full"); } catch (err) {} paintPrefs(); };
 $("keysToggle").onchange = e => { keysOn = e.target.checked; try { localStorage.setItem("cc-keys", keysOn ? "on" : "off"); } catch (err) {} paintPrefs(); };
 paintPrefs();
@@ -1258,7 +1401,7 @@ async function ambMeasure(T){                    // offline RMS and peak of the 
   for (const v of d) { sq += v * v; pk = Math.max(pk, Math.abs(v)); }
   return { rms: +Math.sqrt(sq / d.length).toFixed(4), peak: +pk.toFixed(3) };
 }
-window.CC = { ambMeasure, amb: () => amb, state: () => S, results: () => results, step, endRound, A };   // small hook for automated tests
+window.CC = { fx: FX, ambMeasure, amb: () => amb, state: () => S, results: () => results, step, endRound, A };   // small hook for automated tests
 </script>
 </body>
 </html>

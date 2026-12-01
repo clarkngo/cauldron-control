@@ -422,3 +422,30 @@ test("round 6 says the assistant is a script, and teaches over-trust, spoofed in
   assert.match(body, /LLM01:2025/); assert.match(body, /LLM06:2025/);
   assert.match(body, /What the attacker needed first/);
 }));
+
+test("clicking the title goes back to the home screen from every screen", () => withGame(env => {
+  const home = () => { env.$("brandHome").click(); assert.ok(!env.$("s-start").hidden); assert.equal(env.d.title, "Cauldron Control"); };
+  env.d.querySelector('#jumpRow button[data-round="2"]').click(); assert.ok(env.$("s-start").hidden); home();   // from a brief
+  begin(env, 1); env.CC.A.pause(); env.w.confirm = () => true; home();                                          // from a round in play (confirmed)
+  begin(env, 1); while (!env.CC.state().ended) env.CC.step(); assert.ok(!env.$("s-debrief").hidden); home();    // from a debrief
+  assert.ok(env.$("brandHome").getAttribute("aria-label").startsWith("Cauldron Control"), "the accessible name contains the visible label");
+  assert.equal(env.d.querySelectorAll("h1").length, 1);
+}));
+
+test("leaving a round in play asks first, can be cancelled, and records no result when confirmed", () => withGame(env => {
+  begin(env, 3); for (let i = 0; i < 10; i++) env.CC.step();
+  let asked = 0; env.w.confirm = msg => { asked++; assert.match(msg, /progress in this round will be lost/); return false; };
+  env.$("brandHome").click();
+  assert.equal(asked, 1); assert.ok(!env.$("s-play").hidden, "cancelling keeps the round on screen"); assert.equal(env.CC.state().ended, false);
+  env.w.confirm = () => true; env.$("brandHome").click();
+  assert.ok(!env.$("s-start").hidden); assert.equal(env.CC.state().ended, true, "the round is stopped");
+  assert.equal(env.CC.results().length, 0, "an abandoned round is not scored");
+  env.CC.step(); assert.equal(env.CC.state().t, 10, "a stopped round does not keep ticking");
+}));
+
+test("the title does not ask when there is nothing to lose, and on the home screen it only scrolls up", () => withGame(env => {
+  env.w.confirm = () => { throw new Error("must not ask"); };
+  env.$("brandHome").click(); assert.ok(!env.$("s-start").hidden);
+  env.d.querySelector('#jumpRow button[data-round="0"]').click(); env.$("brandHome").click(); assert.ok(!env.$("s-start").hidden);
+  begin(env, 1); while (!env.CC.state().ended) env.CC.step(); env.$("brandHome").click(); assert.ok(!env.$("s-start").hidden);
+}));
