@@ -101,6 +101,20 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border-bottom:1px solid var(--line);padding:.45rem .5rem;text-align:left}
 th{color:var(--mute);font-weight:600}
 td.num,th.num{text-align:right}
+/* GitHub link pill in the header. Deliberately static: the game makes no network requests, so there is no live star count. */
+a.gh-stars{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 .35rem 0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--mute);text-decoration:none;font-size:.9rem}
+a.gh-stars:hover{color:var(--ink);border-color:var(--brass)}
+.gh-count{display:inline-flex;align-items:center;gap:.3rem;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.1rem .55rem;color:var(--ink);font-weight:700}
+.gh-star{width:.85em;height:.85em;fill:var(--brass)}
+/* Shift report stacks into cards on phones */
+@media(max-width:639px){
+  #finalTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #finalTable tr{display:block;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:.4rem .7rem;margin:.6rem 0}
+  #finalTable td{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px dashed var(--line);padding:.35rem 0;text-align:right}
+  #finalTable td:last-child{border-bottom:0}
+  #finalTable td::before{content:attr(data-label);color:var(--mute);font-weight:600;text-align:left}
+  #finalTable td:first-child{font-weight:700;color:var(--brass)}
+}
 footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--mute);font-size:.85rem}
 
 /* phone: keep the action buttons (including emergency shutdown) in reach while the brew runs */
@@ -203,6 +217,7 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
 <header class="top">
   <div class="brand"><h1><button type="button" id="brandHome" aria-label="Cauldron Control, back to the home screen"><span aria-hidden="true" class="brandicon">⚗️</span><span class="brandname">Cauldron Control</span></button></h1></div>
   <div class="row">
+    <a class="gh-stars" href="https://github.com/clarkngo/cauldron-control" aria-label="Cauldron Control on GitHub: source code, and a place to star it">GitHub <span class="gh-count"><svg class="gh-star" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 .25l2.06 4.73 5.19.45-3.93 3.4 1.18 5.07L8 11.21l-4.5 2.69 1.18-5.07L.75 5.43l5.19-.45z"/></svg>Star</span></a>
     <label class="switch"><input type="checkbox" id="plantToggle"> <span>Real-plant view</span></label>
     <details class="settings" id="settings"><summary>Settings</summary>
       <div class="settings-panel">
@@ -1218,7 +1233,7 @@ function showFinal(){
   const final = latestResults(), total = final.reduce((a,r) => a + r.score, 0);
   $("finalLead").textContent = `Total score ${total}. Scores reward safe, informed decisions, not only output: a justified shutdown beats a blowup, and a false alarm costs production.`;
   $("finalTable").querySelector("tbody").innerHTML = final.map(r =>
-    `<tr><td>${r.round}. ${r.name}${r.attempt > 1 ? ` (attempt ${r.attempt})` : ""}</td><td>${r.label}</td><td class="num">${r.yieldPct}%</td><td class="num">${r.latency === null ? "n/a" : r.latency + " ticks"}</td><td class="num">${r.score}</td></tr>`).join("");
+    `<tr><td data-label="Round">${r.round}. ${r.name}${r.attempt > 1 ? ` (attempt ${r.attempt})` : ""}</td><td data-label="Outcome">${r.label}</td><td class="num" data-label="Yield">${r.yieldPct}%</td><td class="num" data-label="Response">${r.latency === null ? "n/a" : r.latency + " ticks"}</td><td class="num" data-label="Score">${r.score}</td></tr>`).join("");
   show("s-final");
 }
 function summary(){
