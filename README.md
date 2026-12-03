@@ -44,7 +44,7 @@ What is in place to make that review and audit easy:
 
 ## Privacy
 
-Nothing leaves the browser: no accounts, no analytics, no network requests apart from the links you choose to open. Your choices are remembered in your browser's local storage under these keys, and clearing site data removes them: `cc-sound`, `cc-amb` (boil sound), `cc-pace`, `cc-neutral` (neutral round labels), `cc-keys` (keyboard shortcuts) and `cc-motion` (reduced motion). The summary file is created on your computer only when you press Download.
+Nothing leaves the browser: no accounts, no analytics, no network requests apart from the links you choose to open. Your choices are remembered in your browser's local storage under these keys, and clearing site data removes them: `cc-sound`, `cc-amb` (boil sound), `cc-pace`, `cc-neutral` (neutral round labels), `cc-keys` (keyboard shortcuts) `cc-motion` (reduced motion) and `cc-theme` (light or dark). The summary file is created on your computer only when you press Download.
 
 ## For instructors
 
