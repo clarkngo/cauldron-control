@@ -28,6 +28,8 @@ You are the Alchemist on night shift. A controller holds a cauldron at 75 °C wh
 
 Each debrief shows a chart of **what was true versus what the display showed**, the relevant technique references (MITRE ATT&CK for ICS, ATLAS and the OWASP LLM Top 10), real-world case studies, defences to discuss, and a reflection question.
 
+[Mirror, mirror as a pixel scene](https://clarkngo.github.io/animation-styles/pixel-cauldron/) replays round 3 in a candlelit alchemy lab, with the same heat model, thresholds and scoring. It lives in the animation-styles repo.
+
 ## Status
 
 This is an early **prototype**. It has **not** yet been field-tested with a class, has **not** yet been reviewed by an independent industrial control systems expert, and has had **no** manual screen-reader audit. The simulation is deliberately simplified. Nothing here is endorsed by any standards body or agency named in it.
