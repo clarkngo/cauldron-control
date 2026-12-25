@@ -12,12 +12,26 @@
 <meta property="og:url" content="https://clarkngo.github.io/cauldron-control/">
 <meta name="twitter:card" content="summary">
 <meta name="description" content="A browser game that teaches operational technology (OT) security through potion brewing: the dashboard is a view, not the truth.">
+<script>try{var t=localStorage.getItem("cc-theme");if(t==="light"||(!t&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.classList.add("light")}catch(e){}</script>
 <style>
 :root{
   --bg:#13100e; --panel:#1d1815; --panel2:#262019; --line:#3a3029; --ink:#f1e8da; --mute:#b4a791;
   --brass:#d9a441; --ok:#5fbf8f; --warn:#f0b34a; --bad:#f06a5a; --info:#7db7e8; --focus:#ffd98a;
   --radius:12px;
+  --on-brass:#1a1409; --field:#0e0c0a; --screen:#0e0c0a; --steam:#ffffff; --danger-ink:#ffd2cb; --shadow:#000a;
 }
+/* Light theme: the same variables, swapped. Instrument screens (readouts, charts) stay dark, like a real HMI. */
+html.light{
+  color-scheme:light;
+  --bg:#f6f0e6; --panel:#fffaf2; --panel2:#efe5d4; --line:#d3c4ad; --ink:#231b13; --mute:#5c4f40;
+  --brass:#865709; --ok:#1d7349; --warn:#8a5600; --bad:#b0261c; --info:#1b5d96; --focus:#b5651d;
+  --on-brass:#fffaf2; --field:#ffffff; --steam:#6f6253; --danger-ink:#b0261c; --shadow:#5c4f4033;
+}
+html.light .ro,html.light canvas{
+  --ink:#f1e8da; --mute:#b4a791; --line:#3a3029; --ok:#5fbf8f; --warn:#f0b34a; --bad:#f06a5a; --info:#7db7e8; --brass:#d9a441;
+  color:var(--ink)
+}
+#themeBtn{display:inline-flex;align-items:center;gap:.4rem}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{color-scheme:dark;scroll-padding-top:100px}
@@ -38,8 +52,8 @@ button,input{font:inherit}
 button{cursor:pointer;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:.55rem .9rem;min-height:44px}
 button:hover:not(:disabled){border-color:var(--brass)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button.primary{background:var(--brass);color:#1a1409;border-color:var(--brass);font-weight:700}
-button.danger{border-color:var(--bad);color:#ffd2cb}
+button.primary{background:var(--brass);color:var(--on-brass);border-color:var(--brass);font-weight:700}
+button.danger{border-color:var(--bad);color:var(--danger-ink)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:.6rem}
@@ -75,17 +89,17 @@ ul.clean li{margin:.25rem 0}
 svg{display:block;max-width:100%;height:auto;margin:0 auto}
 #pot{max-width:300px}#gauge{max-width:260px}
 .readouts{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;font-family:ui-monospace,Menlo,Consolas,monospace}
-.ro{background:#0e0c0a;border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem}
+.ro{background:var(--screen);border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem}
 .ro span{display:block;font-size:.7rem;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
 .ro b{font-size:1.35rem;font-weight:600}
 .ro.alarm{border-color:var(--bad)} .ro.alarm b{color:var(--bad)}
-canvas{width:100%;height:auto;display:block;background:#0e0c0a;border:1px solid var(--line);border-radius:8px;margin-top:.6rem}
+canvas{width:100%;height:auto;display:block;background:var(--screen);border:1px solid var(--line);border-radius:8px;margin-top:.6rem}
 .ctl{display:grid;gap:.6rem}
 .ctl .row>*{flex:1 1 auto}
 .ctl label{display:flex;align-items:center;gap:.6rem}
-select{font:inherit;background:#0e0c0a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.4rem .5rem;min-height:44px}
+select{font:inherit;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.4rem .5rem;min-height:44px}
 input[type=range]{flex:1;accent-color:var(--brass);min-height:32px}
-input[type=number]{width:5.5rem;background:#0e0c0a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.4rem .5rem;min-height:44px}
+input[type=number]{width:5.5rem;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.4rem .5rem;min-height:44px}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 .35rem;font-size:.75rem;color:var(--mute)}
 #log{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
 #log li{padding:.2rem 0;border-bottom:1px dashed var(--line)}
@@ -124,7 +138,7 @@ footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--mute);font-size:.
   #alarmCtl{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
   #alarmCtl button{padding:.4rem .5rem;font-size:.9rem;line-height:1.2}
   .quick{position:fixed;left:0;right:0;bottom:0;z-index:10;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));
-    background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 16px #000a;display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+    background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 16px var(--shadow);display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
   .quick button{padding:.4rem .5rem;font-size:.9rem;line-height:1.2}
 }
 @media(hover:none){kbd{display:none}}
@@ -133,7 +147,7 @@ details.settings{position:relative}
 details.settings>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 .9rem;border:1px solid var(--line);border-radius:10px;background:var(--panel2);list-style:none}
 details.settings>summary::-webkit-details-marker{display:none}
 details.settings[open]>summary{border-color:var(--brass)}
-.settings-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.8rem;display:grid;gap:.5rem;width:min(320px,calc(100vw - 32px));box-shadow:0 10px 30px #000a}
+.settings-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.8rem;display:grid;gap:.5rem;width:min(320px,calc(100vw - 32px));box-shadow:0 10px 30px var(--shadow)}
 .settings-panel p{margin:0}
 @media(max-width:600px){details.settings{flex:1 1 100%}.settings-panel{position:static;width:auto;margin-top:6px}}
 body.fx #pot .flame{animation:none}
@@ -169,7 +183,7 @@ body.neutral .spoil{display:none}
 .cols{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .pathgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:.6rem 0}
 .pathgrid button{display:flex;gap:.75rem;align-items:center;text-align:left;padding:.7rem .9rem}
-.pathgrid .num{flex:none;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--brass);color:#1a1409;display:grid;place-items:center;font-weight:700}
+.pathgrid .num{flex:none;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--brass);color:var(--on-brass);display:grid;place-items:center;font-weight:700}
 .pathgrid .num.alt{background:transparent;color:var(--brass);border:2px solid var(--brass)}
 .pathgrid small{display:block;color:var(--mute)}
 
@@ -219,6 +233,7 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
   <div class="row">
     <a class="gh-stars" href="https://github.com/clarkngo/cauldron-control" aria-label="Cauldron Control on GitHub: source code, and a place to star it">GitHub <span class="gh-count"><svg class="gh-star" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 .25l2.06 4.73 5.19.45-3.93 3.4 1.18 5.07L8 11.21l-4.5 2.69 1.18-5.07L.75 5.43l5.19-.45z"/></svg>Star</span></a>
     <label class="switch"><input type="checkbox" id="plantToggle"> <span>Real-plant view</span></label>
+    <button type="button" id="themeBtn" aria-pressed="false"><span aria-hidden="true" id="themeIcon">🌙</span> <span id="themeLabel">Light mode</span></button>
     <details class="settings" id="settings"><summary>Settings</summary>
       <div class="settings-panel">
         <button id="btnSound" aria-pressed="true"><span aria-hidden="true">🔊</span> Sound: on</button>
@@ -262,7 +277,7 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
         <circle class="bub" cx="104" cy="94" r="5" style="animation-delay:0s"/><circle class="bub" cx="132" cy="94" r="4" style="animation-delay:.4s;animation-duration:1.9s"/>
         <circle class="bub" cx="160" cy="94" r="6" style="animation-delay:.9s"/><circle class="bub" cx="188" cy="94" r="4" style="animation-delay:.2s;animation-duration:1.4s"/>
         <circle class="bub" cx="146" cy="94" r="3" style="animation-delay:1.2s;animation-duration:1.7s"/><circle class="bub" cx="118" cy="94" r="3" style="animation-delay:.7s"/>
-        <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".28">
+        <g fill="none" style="stroke:var(--steam)" stroke-width="3" stroke-linecap="round" opacity=".28">
           <path d="M120 70 Q110 50 122 36 Q132 24 124 8"/><path d="M150 66 Q140 46 152 32 Q162 20 154 4"/><path d="M182 70 Q172 50 184 36 Q194 24 186 8"/>
         </g>
       </svg>
@@ -390,7 +405,7 @@ svg.diagram{width:100%;min-width:640px;height:auto;margin:0}
         <ellipse cx="150" cy="90" rx="94" ry="14" fill="none" stroke="#3a322c" stroke-width="7"/>
         <ellipse id="surface" cx="150" cy="94" rx="86" ry="10" fill="#2aa198"/>
         <g id="bubbles"></g>
-        <g id="steam" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0">
+        <g id="steam" fill="none" style="stroke:var(--steam)" stroke-width="3" stroke-linecap="round" opacity="0">
           <path d="M120 70 Q110 50 122 36 Q132 24 124 8"/><path d="M150 66 Q140 46 152 32 Q162 20 154 4"/><path d="M182 70 Q172 50 184 36 Q194 24 186 8"/>
         </g>
       </svg>
@@ -1140,8 +1155,8 @@ function drawGauge(P){
     const arc = (v0,v1,color) => { const [x0,y0] = pt(ang(v0),R), [x1,y1] = pt(ang(v1),R);
       return `<path d="M${x0} ${y0} A${R} ${R} 0 ${ang(v1)-ang(v0) > 180 ? 1 : 0} 1 ${x1} ${y1}" stroke="${color}" stroke-width="10" fill="none"/>`; };
     svg.innerHTML = arc(1.0,1.5,"#8196a4") + arc(1.5,1.8,"#5fbf8f") + arc(1.8,2.05,"#f0b34a") + arc(2.05,2.4,"#f06a5a") +
-      `<g id="needle"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - (R - 14)}" stroke="#f1e8da" stroke-width="4" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="7" fill="#d9a441"/>` +
-      `<text x="${cx}" y="${cy+26}" text-anchor="middle" fill="#b4a791" font-size="12">bar</text>`;
+      `<g id="needle"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - (R - 14)}" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="7" style="fill:var(--brass)"/>` +
+      `<text x="${cx}" y="${cy+26}" text-anchor="middle" style="fill:var(--mute)" font-size="12">bar</text>`;
   }
   FX.aim(ang(clamp(P,lo,hi)));
 }
@@ -1356,6 +1371,11 @@ try { keysOn = localStorage.getItem("cc-keys") !== "off"; const m = localStorage
   still = m ? m === "reduced" : !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
 function paintPrefs(){ document.body.classList.toggle("still", still); $("motionToggle").checked = still; $("keysToggle").checked = keysOn; FX.refresh(); }
 $("motionToggle").onchange = e => { still = e.target.checked; try { localStorage.setItem("cc-motion", still ? "reduced" : "full"); } catch (err) {} paintPrefs(); };
+function paintTheme(){ const light = document.documentElement.classList.contains("light");
+  $("themeBtn").setAttribute("aria-pressed", String(light)); $("themeIcon").textContent = light ? "☀️" : "🌙";
+  document.querySelector('meta[name="theme-color"]').content = light ? "#f6f0e6" : "#13100e"; }
+$("themeBtn").onclick = () => { const light = document.documentElement.classList.toggle("light"); try { localStorage.setItem("cc-theme", light ? "light" : "dark"); } catch (e) {} paintTheme(); };
+paintTheme();
 $("keysToggle").onchange = e => { keysOn = e.target.checked; try { localStorage.setItem("cc-keys", keysOn ? "on" : "off"); } catch (err) {} paintPrefs(); };
 paintPrefs();
 document.addEventListener("click", e => { if (e.target.closest("button")) sfx("click"); });
