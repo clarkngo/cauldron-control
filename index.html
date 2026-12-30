@@ -18,14 +18,14 @@
   --bg:#13100e; --panel:#1d1815; --panel2:#262019; --line:#3a3029; --ink:#f1e8da; --mute:#b4a791;
   --brass:#d9a441; --ok:#5fbf8f; --warn:#f0b34a; --bad:#f06a5a; --info:#7db7e8; --focus:#ffd98a;
   --radius:12px;
-  --on-brass:#1a1409; --field:#0e0c0a; --screen:#0e0c0a; --steam:#ffffff; --danger-ink:#ffd2cb; --shadow:#000a;
+  --on-brass:#1a1409; --gauge-low:#8196a4; --field:#0e0c0a; --screen:#0e0c0a; --steam:#ffffff; --danger-ink:#ffd2cb; --shadow:#000a;
 }
 /* Light theme: the same variables, swapped. Instrument screens (readouts, charts) stay dark, like a real HMI. */
 html.light{
   color-scheme:light;
   --bg:#f6f0e6; --panel:#fffaf2; --panel2:#efe5d4; --line:#d3c4ad; --ink:#231b13; --mute:#5c4f40;
   --brass:#865709; --ok:#1d7349; --warn:#8a5600; --bad:#b0261c; --info:#1b5d96; --focus:#b5651d;
-  --on-brass:#fffaf2; --field:#ffffff; --steam:#6f6253; --danger-ink:#b0261c; --shadow:#5c4f4033;
+  --on-brass:#fffaf2; --gauge-low:#55707f; --field:#ffffff; --steam:#6f6253; --danger-ink:#b0261c; --shadow:#5c4f4033;
 }
 html.light .ro,html.light canvas{
   --ink:#f1e8da; --mute:#b4a791; --line:#3a3029; --ok:#5fbf8f; --warn:#f0b34a; --bad:#f06a5a; --info:#7db7e8; --brass:#d9a441;
@@ -549,7 +549,7 @@ const IC = {
   plc: svgIc(`<rect class="i-fill" x="6" y="12" width="52" height="40" rx="4"/><rect class="i-line" x="12" y="18" width="16" height="28" rx="2"/><circle class="i-ok" cx="40" cy="22" r="3"/><circle class="i-brass" cx="50" cy="22" r="3"/><path class="i-line" d="M36 30 H52 M36 36 H52 M36 42 H46"/>`),
   hmi: svgIc(`<rect class="i-fill" x="5" y="9" width="54" height="36" rx="3"/><polyline class="i-line" style="stroke:var(--info)" points="11,37 21,27 29,33 39,19 52,28"/><path class="i-line" d="M23 56 H41 M32 45 V56"/>`),
   ledger: svgIc(`<rect class="i-fill" x="10" y="8" width="44" height="13" rx="2"/><rect class="i-fill" x="10" y="25" width="44" height="13" rx="2"/><rect class="i-fill" x="10" y="42" width="44" height="13" rx="2"/><circle class="i-ok" cx="17" cy="14.5" r="2.2"/><circle class="i-ok" cx="17" cy="31.5" r="2.2"/><circle class="i-brass" cx="17" cy="48.5" r="2.2"/><path class="i-line" d="M26 14.5 H46 M26 31.5 H46 M26 48.5 H46"/>`),
-  gauge: svgIc(`<circle class="i-fill" cx="32" cy="36" r="26"/><path d="M16.4 45 A18 18 0 0 1 20.4 22.2" style="fill:none;stroke:#8196a4;stroke-width:4"/><path d="M20.4 22.2 A18 18 0 0 1 43.6 22.2" style="fill:none;stroke:var(--ok);stroke-width:4"/><path d="M43.6 22.2 A18 18 0 0 1 47.6 45" style="fill:none;stroke:var(--bad);stroke-width:4"/><line class="i-line" x1="32" y1="36" x2="37" y2="21"/><circle class="i-brass" cx="32" cy="36" r="3.5"/>`),
+  gauge: svgIc(`<circle class="i-fill" cx="32" cy="36" r="26"/><path d="M16.4 45 A18 18 0 0 1 20.4 22.2" style="fill:none;stroke:var(--gauge-low);stroke-width:4"/><path d="M20.4 22.2 A18 18 0 0 1 43.6 22.2" style="fill:none;stroke:var(--ok);stroke-width:4"/><path d="M43.6 22.2 A18 18 0 0 1 47.6 45" style="fill:none;stroke:var(--bad);stroke-width:4"/><line class="i-line" x1="32" y1="36" x2="37" y2="21"/><circle class="i-brass" cx="32" cy="36" r="3.5"/>`),
   interlock: svgIc(`<path class="i-fill" d="M32 6 L55 15 V32 Q55 51 32 59 Q9 51 9 32 V15Z"/><path class="i-line" style="stroke:var(--ok);stroke-width:5" d="M21 32 L29 40 L44 23"/>`),
   runner: svgIc(`<path class="i-brass" d="M23 15 Q32 3 41 15Z"/><circle class="i-fill" cx="32" cy="19" r="8"/><path class="i-fill" d="M14 58 Q14 32 32 32 Q50 32 50 58Z"/><rect class="i-brass" x="38" y="38" width="14" height="18" rx="2"/><path class="i-line" d="M41 44 H49 M41 49 H49"/>`),
   vent: svgIc(`<path class="i-line" d="M4 44 H60"/><path class="i-fill" d="M18 31 L32 44 L18 57Z M46 31 L32 44 L46 57Z"/><path class="i-line" d="M32 44 V20 M23 20 H41"/><path class="i-line" style="stroke:var(--mute)" d="M48 14 q5 -5 0 -10 M54 18 q5 -5 0 -10"/>`),
@@ -1153,8 +1153,8 @@ function drawGauge(P){
   if (!svg.querySelector("#needle")) {                                   // the dial is drawn once; only the needle moves
     const pt = (a,r) => [cx + r * Math.sin(a * Math.PI/180), cy - r * Math.cos(a * Math.PI/180)];
     const arc = (v0,v1,color) => { const [x0,y0] = pt(ang(v0),R), [x1,y1] = pt(ang(v1),R);
-      return `<path d="M${x0} ${y0} A${R} ${R} 0 ${ang(v1)-ang(v0) > 180 ? 1 : 0} 1 ${x1} ${y1}" stroke="${color}" stroke-width="10" fill="none"/>`; };
-    svg.innerHTML = arc(1.0,1.5,"#8196a4") + arc(1.5,1.8,"#5fbf8f") + arc(1.8,2.05,"#f0b34a") + arc(2.05,2.4,"#f06a5a") +
+      return `<path d="M${x0} ${y0} A${R} ${R} 0 ${ang(v1)-ang(v0) > 180 ? 1 : 0} 1 ${x1} ${y1}" style="stroke:${color}" stroke-width="10" fill="none"/>`; };
+    svg.innerHTML = arc(1.0,1.5,"var(--gauge-low)") + arc(1.5,1.8,"var(--ok)") + arc(1.8,2.05,"var(--warn)") + arc(2.05,2.4,"var(--bad)") +
       `<g id="needle"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - (R - 14)}" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="7" style="fill:var(--brass)"/>` +
       `<text x="${cx}" y="${cy+26}" text-anchor="middle" style="fill:var(--mute)" font-size="12">bar</text>`;
   }
