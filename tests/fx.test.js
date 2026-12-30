@@ -26,7 +26,9 @@ const gaugeAngle = env => +env.$("needle").getAttribute("transform").match(/rota
 test("no third-party library ships with the game, and it makes no network request", () => {
   assert.ok(!/gsap|greensock/i.test(HTML), "no animation library");
   assert.ok(!/<script[^>]+src=/i.test(HTML));
-  assert.equal((HTML.match(/<script\b/g) || []).length, 1, "exactly one script: the game itself");
+  const scripts = HTML.match(/<script\b[^>]*>[\s\S]*?<\/script>/g) || [];
+  assert.equal(scripts.length, 2, "two inline scripts: the theme switch that runs before first paint, and the game itself");
+  assert.ok(scripts[0].length < 400 && /cc-theme/.test(scripts[0]), "the first script only sets the theme");
   assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|new WebSocket|<link[^>]+href=["']http/i.test(HTML));
   assert.ok(HTML.length < 250 * 1024, `index.html is ${Math.round(HTML.length / 1024)} KB`);
 });
