@@ -93,22 +93,47 @@ function lum(hex) {
 }
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-test("colour contrast: text is at least 4.5:1 and meaningful graphics at least 3:1 on the panels they sit on", () => {
-  const root = HTML.match(/:root\{([^}]*)\}/)[1];
-  const tok = {}; for (const m of root.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{3,6})/g)) tok[m[1]] = m[2];
-  const bgs = ["bg", "panel", "panel2"];
-  const text = ["ink", "mute", "brass", "info", "ok", "warn", "bad"];
-  const fails = [];
-  for (const t of text) for (const b of bgs) { const r = ratio(tok[t], tok[b]); if (r < 4.5) fails.push(`text --${t} on --${b}: ${r.toFixed(2)}`); }
-  // buttons: label colour on the button background
-  const pairs = [["#1a1409", tok.brass, "primary button"], ["#ffd2cb", tok.panel2, "danger button label"], [tok.ink, tok.panel2, "button label"], ["#f06a5a", "#0e0c0a", "alarm readout on its box"], [tok.ink, "#0e0c0a", "readout"], [tok.mute, "#0e0c0a", "readout caption"]];
-  for (const [fg, bg, name] of pairs) { const r = ratio(fg, bg); if (r < 4.5) fails.push(`${name}: ${r.toFixed(2)}`); }
-  // non-text: borders and focus ring that identify controls, and the gauge colours
-  for (const [fg, bg, name] of [[tok.focus, tok.bg, "focus ring"], [tok.focus, tok.panel, "focus ring on panel"], [tok.brass, tok.panel, "brass outline"], ["#8196a4", "#262019", "gauge low arc"]]) {
-    const r = ratio(fg, bg); if (r < 3) fails.push(`${name}: ${r.toFixed(2)}`);
-  }
-  assert.deepEqual(fails, []);
-});
+/* Each theme's colour tokens, read from the stylesheet. In the light theme the instrument screens (readouts, charts) stay dark. */
+const tokens = selector => {
+  const body = HTML.match(new RegExp(selector + "\\s*\\{([^}]*)\\}"))[1];
+  return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{3,8})/g)].map(m => [m[1], m[2]]));
+};
+const DARK = tokens(":root");
+const LIGHT = { ...DARK, ...tokens("\nhtml\\.light") };
+const THEMES = [
+  { name: "dark", page: DARK, screen: DARK },
+  { name: "light", page: LIGHT, screen: { ...LIGHT, ...tokens("html\\.light \\.ro,html\\.light canvas") } }
+];
+
+/* the four gauge arcs, as the code draws them: a literal colour or a token */
+const gaugeArcs = theme => {
+  const arcs = [...HTML.matchAll(/arc\(\d\.\d+,\d\.\d+,"([^"]+)"\)/g)].map(m => m[1]);
+  assert.equal(arcs.length, 4, "found the four gauge arcs");
+  return arcs.map(c => { const v = c.match(/^var\(--([\w-]+)\)$/); return v ? theme[v[1]] : c; });
+};
+
+for (const { name, page, screen } of THEMES) {
+  test(`colour contrast, ${name} theme: text is at least 4.5:1 on the surfaces it sits on`, () => {
+    const fails = [];
+    const need = (fg, bg, label) => { assert.ok(fg && bg, `missing colour for ${label}`); const r = ratio(fg, bg); if (r < 4.5) fails.push(`${label}: ${r.toFixed(2)}`); };
+    for (const t of ["ink", "mute", "brass", "info", "ok", "warn", "bad"]) for (const b of ["bg", "panel", "panel2"]) need(page[t], page[b], `--${t} on --${b}`);
+    need(page["on-brass"], page.brass, "primary button and round numbers");
+    need(page["danger-ink"], page.panel2, "danger button label");
+    need(page.ink, page.field, "typed value in a field");
+    for (const t of ["ink", "mute", "bad"]) need(screen[t], screen.screen, `readout --${t} on the instrument screen`);
+    assert.deepEqual(fails, []);
+  });
+
+  test(`colour contrast, ${name} theme: focus ring, outlines and gauge arcs are at least 3:1`, () => {
+    const fails = [];
+    const need = (fg, bg, label) => { assert.ok(fg && bg, `missing colour for ${label}`); const r = ratio(fg, bg); if (r < 3) fails.push(`${label}: ${r.toFixed(2)}`); };
+    need(page.focus, page.bg, "focus ring on the page");
+    need(page.focus, page.panel, "focus ring on a panel");
+    need(page.brass, page.panel, "brass outline");
+    gaugeArcs(page).forEach((c, i) => need(c, page.panel, `gauge ${["low", "normal", "high", "danger"][i]} arc`));
+    assert.deepEqual(fails, []);
+  });
+}
 
 /* ---------- behaviour that WCAG 2.2 asks for ---------- */
 test("structure: skip link, one main landmark, and a descriptive page title on each screen", () => {

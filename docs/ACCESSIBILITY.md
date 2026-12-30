@@ -16,7 +16,7 @@ Last checked: 25 November 2026, against the version in the repository at that da
 - **Charts have text:** the debrief chart has a written summary and a data table. The control-loop diagram has a text description and the same information is repeated in the cards below it.
 - **Structure:** one main landmark, a heading outline, descriptive page titles on every screen, labelled form controls and tables with header cells.
 - **Reflow and targets:** the layout works at 320 px width without sideways scrolling (the control-loop diagram scrolls inside its own labelled, focusable box). Buttons are at least 44 px high. A focused control is kept clear of the sticky banner and the fixed action bar (WCAG 2.4.11).
-- **Colour contrast:** text is at least 4.5:1 and controls and meaningful graphics at least 3:1 on the colours they sit on. This is checked by a test that reads the colour tokens from the stylesheet.
+- **Colour contrast:** text is at least 4.5:1 and controls and meaningful graphics at least 3:1 on the colours they sit on. This is checked, for both the dark and the light theme, by a test that reads the colour tokens from the stylesheet.
 - **Privacy:** preferences are kept in the browser only. Nothing is sent anywhere.
 
 ## How it was checked
